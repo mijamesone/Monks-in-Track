@@ -23,7 +23,7 @@ import {
 } from '@monkstracker/core';
 import { ConflictError, NotFoundError, type Ctx } from '../lib/context.ts';
 import { mapEntry, mapTask, toTaskRef, type Entry } from './rows.ts';
-import { getProjectRow, getSettings, getTask } from './structure.ts';
+import { getProjectRow, getSettings, getTask, touchTask } from './structure.ts';
 
 type Row = Record<string, unknown>;
 
@@ -234,6 +234,7 @@ export function completeTask(ctx: Ctx, taskId: string, opts: { completeSubtasks?
        WHERE id = ? AND status_id NOT IN (SELECT id FROM statuses WHERE is_rejected = 1)`,
     );
     for (const id of ids) stmt.run(done.id, at, at, id);
+    touchTask(ctx, taskId);
     interacted(ctx, at);
     return { completed: ids, stoppedEntryId: stopped, ...completionNote(ctx, taskId) };
   })();
@@ -241,9 +242,20 @@ export function completeTask(ctx: Ctx, taskId: string, opts: { completeSubtasks?
 
 // ───────────────────────── breaks and lunch ─────────────────────────
 
-/** Starts a break or lunch: the running work timer stops and is remembered for "Resume". */
-export function startBreak(ctx: Ctx, kind: 'break' | 'lunch', at?: number): { entry: Entry; paused: Entry | null } {
+/**
+ * Starts a break or lunch: the running work timer stops and is remembered for "Resume".
+ * `minutes` sets when the break should end (default: your lunch or break length); `reason` is kept on the entry.
+ */
+export function startBreak(
+  ctx: Ctx,
+  kind: 'break' | 'lunch',
+  at?: number,
+  opts: { minutes?: number; reason?: string | null } = {},
+): { entry: Entry; paused: Entry | null } {
   const when = at ?? ctx.now();
+  if (opts.minutes !== undefined && (!Number.isInteger(opts.minutes) || opts.minutes < 1 || opts.minutes > 480)) {
+    throw new RuleError('break_length', 'A break lasts 1 minute to 8 hours.');
+  }
   return ctx.db.transaction(() => {
     const workdayId = openWorkdayId(ctx);
     if (!workdayId) throw new ConflictError('no_workday', 'Breaks belong to a workday. Start your workday first.');
@@ -257,10 +269,15 @@ export function startBreak(ctx: Ctx, kind: 'break' | 'lunch', at?: number): { en
     } else {
       setState(ctx, 'resume_target', null);
     }
-    const entry = insertEntry(ctx, { projectId: null, taskId: null, kind, workdayId, startedAt: when, endedAt: null, revisionRoundId: null }, 'timer');
+    const entry = insertEntry(
+      ctx,
+      { projectId: null, taskId: null, kind, workdayId, startedAt: when, endedAt: null, revisionRoundId: null },
+      'timer',
+      opts.reason?.trim() || null,
+    );
     // The planned end drives the "1 minute before" alarm; it is stored so a refresh never loses it.
     const s = getSettings(ctx);
-    setState(ctx, 'break_planned_end', String(when + (kind === 'lunch' ? s.lunchMinutes : s.breakMinutes) * MINUTE));
+    setState(ctx, 'break_planned_end', String(when + (opts.minutes ?? (kind === 'lunch' ? s.lunchMinutes : s.breakMinutes)) * MINUTE));
     interacted(ctx, when);
     return { entry, paused };
   })();
@@ -281,6 +298,36 @@ export function endBreak(ctx: Ctx, opts: { at?: number; resume?: boolean } = {})
     setState(ctx, 'break_planned_end', null);
     interacted(ctx, when);
     return { entry: getEntry(ctx, brk.id), resumed };
+  })();
+}
+
+/**
+ * Undoes a break started by mistake: the break is deleted as if it never happened, and the work it
+ * paused carries on as one unbroken entry.
+ */
+export function cancelBreak(ctx: Ctx): { cancelled: string; resumed: Entry | null } {
+  return ctx.db.transaction(() => {
+    const brk = runningBreak(ctx);
+    if (!brk) throw new RuleError('no_break', 'No break is running.');
+    ctx.db.prepare(`DELETE FROM time_entries WHERE id = ?`).run(brk.id);
+    let resumed: Entry | null = null;
+    const target = getState(ctx, 'resume_target');
+    if (target) {
+      const t = JSON.parse(target) as TimerTarget;
+      const paused = ctx.db
+        .prepare(
+          `SELECT * FROM time_entries WHERE ended_at = ? AND kind = ? AND project_id IS ? AND task_id IS ? AND revision_round_id IS ? ORDER BY started_at DESC LIMIT 1`,
+        )
+        .get(brk.startedAt, t.kind, t.projectId, t.taskId, t.revisionRoundId ?? null) as Row | undefined;
+      if (paused && !runningTimer(ctx)) {
+        ctx.db.prepare(`UPDATE time_entries SET ended_at = NULL, updated_at = ? WHERE id = ?`).run(ctx.now(), String(paused.id));
+        resumed = getEntry(ctx, String(paused.id));
+      }
+    }
+    setState(ctx, 'resume_target', null);
+    setState(ctx, 'break_planned_end', null);
+    interacted(ctx, ctx.now());
+    return { cancelled: brk.id, resumed };
   })();
 }
 
@@ -490,6 +537,21 @@ export function entryContext(ctx: Ctx, e: Entry | null) {
     hulyUrl: task?.huly_url ? String(task.huly_url) : project?.huly_url ? String(project.huly_url) : null,
     estimateMinutes: task?.estimate_minutes === null || task?.estimate_minutes === undefined ? null : Number(task.estimate_minutes),
     revision: round ? { number: Number(round.number), title: String(round.title) } : null,
+    /**
+     * Time already tracked today (this workday) on the same task, or on the project itself for project time,
+     * not counting this entry. The timer shows this plus the running entry, so it continues after a pause.
+     */
+    todayPriorMs: e.workdayId
+      ? Number(
+          (ctx.db
+            .prepare(
+              `SELECT COALESCE(SUM(ended_at - started_at), 0) AS ms FROM time_entries
+               WHERE workday_id = ? AND ended_at IS NOT NULL AND id <> ? AND kind IN ('work', 'revision', 'meeting')
+                 AND project_id IS ? AND task_id IS ?`,
+            )
+            .get(e.workdayId, e.id, e.projectId, e.taskId) as { ms: number }).ms,
+        )
+      : 0,
     /** Time already spent on this task before the running entry, for the estimate countdown. */
     priorMs: e.taskId
       ? Number(
@@ -526,6 +588,8 @@ export function timerState(ctx: Ctx) {
     lunchTaken: workdayId ? !!ctx.db.prepare(`SELECT 1 FROM time_entries WHERE workday_id = ? AND kind = 'lunch'`).get(workdayId) : false,
     lastStopped: lastEntry,
     lastStoppedContext: entryContext(ctx, lastEntry),
+    /** Paused: nothing running and no break, and the last work ended within the open workday. */
+    paused: !running && !brk && !!lastEntry && !!workdayId && lastEntry.workdayId === workdayId,
     review: timerReview(ctx),
     workdayId,
   };

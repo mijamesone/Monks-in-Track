@@ -345,8 +345,27 @@ export function createTask(ctx: Ctx, input: TaskInput): Task {
       now,
       now,
     );
+  // Planning a new task is not working on it; adding a subtask is working on its parent.
+  if (input.parentId) touchTask(ctx, input.parentId);
   return getTask(ctx, id);
 }
+
+/**
+ * Marks a task (and its parents) as changed now, for the End Workday "in progress" list.
+ * Moving a task between plan columns or reordering it does not call this.
+ */
+export function touchTask(ctx: Ctx, id: string): void {
+  const now = ctx.now();
+  let current: string | null = id;
+  for (let depth = 0; current && depth < 10; depth++) {
+    ctx.db.prepare(`UPDATE tasks SET touched_at = ? WHERE id = ?`).run(now, current);
+    const row = ctx.db.prepare(`SELECT parent_id FROM tasks WHERE id = ?`).get(current) as { parent_id: string | null } | undefined;
+    current = row?.parent_id ?? null;
+  }
+}
+
+/** Patch keys that only move a task around the plan; they do not count as working on it. */
+const PLACEMENT_ONLY = new Set(['planBucket', 'sortOrder', 'plannedDate']);
 
 export type TaskPatch = Partial<Omit<TaskInput, 'projectId' | 'parentId'>> & { sortOrder?: number; archived?: boolean };
 
@@ -397,6 +416,7 @@ export function updateTask(ctx: Ctx, id: string, patch: TaskPatch): Task {
     sets.push('updated_at = ?');
     values.push(ctx.now(), id);
     ctx.db.prepare(`UPDATE tasks SET ${sets.join(', ')} WHERE id = ?`).run(...values);
+    if (Object.keys(patch).some((k) => (patch as Record<string, unknown>)[k] !== undefined && !PLACEMENT_ONLY.has(k))) touchTask(ctx, id);
   }
   return getTask(ctx, id);
 }

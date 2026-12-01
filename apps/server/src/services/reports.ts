@@ -8,16 +8,19 @@ import {
   generateEveningReport,
   generateMorningReport,
   overtimeNote,
+  leaveEarlyNote,
+  BREAK_MESSAGES,
   LUNCH_MESSAGES,
+  type MakeUpWhen,
   type ReportProject,
 } from '@monkstracker/core';
 import { ConflictError, NotFoundError, type Ctx } from '../lib/context.ts';
 import { mapEntry, mapReport, mapTask, type Task } from './rows.ts';
 import { getCatalog, getProjectRow, getSettings, listBucket, listStatuses } from './structure.ts';
-import { currentWorkday, getWorkday, tasksCompletedIn, workdaySummary } from './workday.ts';
+import { currentWorkday, getWorkday, tasksCompletedIn, workdayReview, workdaySummary } from './workday.ts';
 
 type Row = Record<string, unknown>;
-export type ReportType = 'morning' | 'evening' | 'lunch_start' | 'lunch_end';
+export type ReportType = 'morning' | 'evening' | 'lunch_start' | 'lunch_end' | 'break_start' | 'break_end';
 
 function common(ctx: Ctx) {
   const cat = getCatalog(ctx);
@@ -75,6 +78,14 @@ export interface ReportOptions {
   includeNote?: boolean;
   /** Evening: the planned check-out time, so the note is right before you check out. Default now. */
   at?: number;
+  /** Evening: tasks you added to "in progress" by hand; their links and projects join the message. */
+  includeTaskIds?: string[];
+  /** Evening: tasks you removed from the review; their links leave the message. */
+  excludeTaskIds?: string[];
+  /** Evening: projects you removed from the review; their lines leave the message. */
+  excludeProjectIds?: string[];
+  /** Evening: leaving early and making it up; replaces the "worked less" note. */
+  makeUp?: { minutes: number; when: MakeUpWhen; reason?: string | null } | null;
 }
 
 export function buildMorningReport(ctx: Ctx, opts: ReportOptions = {}): { workdayId: string; text: string; projectIds: string[] } {
@@ -113,16 +124,22 @@ export function buildEveningReport(ctx: Ctx, opts: ReportOptions = {}) {
   const wd = getWorkday(ctx, workdayId);
   const c = common(ctx);
   const entries = (ctx.db.prepare(`SELECT * FROM time_entries WHERE workday_id = ? AND kind IN ('work', 'revision', 'meeting') ORDER BY started_at`).all(workdayId) as Row[]).map(mapEntry);
-  const workedTaskIds = [...new Set(entries.map((e) => e.taskId).filter((x): x is string => !!x))];
-  const worked = workedTaskIds.map((id) => mapTask(ctx.db.prepare(`SELECT * FROM tasks WHERE id = ?`).get(id) as Row));
+  const exclude = new Set(opts.excludeTaskIds ?? []);
+  // Same list as the End Workday review: tasks with time today, tasks you changed today that are still open, and ones you added by hand.
+  const review = workdayReview(ctx, workdayId);
+  const workedTaskIds = [
+    ...new Set([...entries.map((e) => e.taskId).filter((x): x is string => !!x), ...review.inProgress.map((t) => t.id), ...(opts.includeTaskIds ?? [])]),
+  ];
+  const worked = workedTaskIds.map((id) => mapTask((ctx.db.prepare(`SELECT * FROM tasks WHERE id = ?`).get(id) as Row | undefined) ?? notFound()));
   const completed = tasksCompletedIn(ctx, workdayId);
-  const tasks = [...worked, ...completed.filter((t) => !workedTaskIds.includes(t.id))];
+  const tasks = [...worked, ...completed.filter((t) => !workedTaskIds.includes(t.id))].filter((t) => !exclude.has(t.id));
   const projectLevel = entries.filter((e) => !e.taskId && e.projectId).map((e) => e.projectId!);
   const focusProjects = listBucket(ctx, 'today').map((t) => t.projectId);
+  const dropProjects = new Set(opts.excludeProjectIds ?? []);
   const summary = workdaySummary(ctx, workdayId);
   // Before check-out, the note uses the planned check-out time (default now).
   const balance = wd.checkOutAt === null && opts.at !== undefined ? balanceMinutes(opts.at - wd.checkInAt - wd.expectedMinutes * MINUTE) : summary.balanceTodayMinutes;
-  const note = (opts.includeNote ?? true) ? overtimeNote(balance) : null;
+  const note = !(opts.includeNote ?? true) ? null : opts.makeUp && opts.makeUp.minutes > 0 ? leaveEarlyNote(opts.makeUp) : overtimeNote(balance);
 
   let revisions: { line: string; links: string[] }[] | null = null;
   if (c.settings.report.revisionsSection) {
@@ -137,7 +154,7 @@ export function buildEveningReport(ctx: Ctx, opts: ReportOptions = {}) {
     }));
   }
 
-  const projects = projectLines(ctx, tasks, [...projectLevel, ...focusProjects]);
+  const projects = projectLines(ctx, tasks, [...projectLevel, ...focusProjects]).filter((p) => !dropProjects.has(p.id));
   const text = generateEveningReport({
     categories: c.categories,
     statuses: c.statuses,
@@ -155,7 +172,8 @@ export function buildReport(ctx: Ctx, type: ReportType, opts: ReportOptions = {}
   if (type === 'morning') return buildMorningReport(ctx, opts);
   if (type === 'evening') return buildEveningReport(ctx, opts);
   const wd = currentWorkday(ctx);
-  return { workdayId: wd?.id ?? null, text: type === 'lunch_start' ? LUNCH_MESSAGES.start : LUNCH_MESSAGES.end };
+  const text = type === 'lunch_start' ? LUNCH_MESSAGES.start : type === 'lunch_end' ? LUNCH_MESSAGES.end : type === 'break_end' ? BREAK_MESSAGES.breakEnd : '';
+  return { workdayId: wd?.id ?? null, text };
 }
 
 /**

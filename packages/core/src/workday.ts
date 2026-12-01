@@ -100,7 +100,8 @@ export function balanceMinutes(balanceMs: number): number {
   return Math.trunc(balanceMs / MINUTE);
 }
 
-function humanMinutes(totalMin: number): string {
+/** "45 mins", "1 hr", "2 hrs 15 mins": the wording your office messages use. */
+export function humanMinutes(totalMin: number): string {
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
   const hours = h === 1 ? '1 hr' : `${h} hrs`;
@@ -121,4 +122,23 @@ export function overtimeNote(balanceMinutesToday: number, thresholdMinutes = 5):
     return `Worked ${humanMinutes(balanceMinutesToday)} extra today, will adjust on another office day.`;
   }
   return `Worked ${humanMinutes(-balanceMinutesToday)} less today, will cover it on another office day.`;
+}
+
+export type MakeUpWhen = 'tonight' | 'tomorrow' | 'later';
+
+const WHEN_TEXT: Record<MakeUpWhen, string> = { tonight: 'tonight', tomorrow: 'tomorrow', later: 'on another office day' };
+
+/**
+ * The evening header note when you leave early and plan to make the time up:
+ *   "Leaving early due to a doctor's appointment, will cover 1 hr tonight."
+ *   "Leaving 45 mins early, will cover it tomorrow."
+ */
+export function leaveEarlyNote(plan: { minutes: number; when: MakeUpWhen; reason?: string | null }): string {
+  const reason = plan.reason?.trim().replace(/[.!]+$/, '');
+  const when = WHEN_TEXT[plan.when];
+  if (reason) {
+    const due = /^(due to|because|for|to)\b/i.test(reason) ? reason : `due to ${reason.charAt(0).toLowerCase()}${reason.slice(1)}`;
+    return `Leaving early ${due}, will cover ${humanMinutes(plan.minutes)} ${when}.`;
+  }
+  return `Leaving ${humanMinutes(plan.minutes)} early, will cover it ${when}.`;
 }

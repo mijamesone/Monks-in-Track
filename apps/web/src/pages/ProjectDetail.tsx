@@ -2,9 +2,11 @@ import { Link, useParams } from '@tanstack/react-router';
 import { Archive, ArrowLeft, Check, ChevronRight, CornerDownRight, ExternalLink, IndentDecrease, IndentIncrease, Play, Plus } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { EstimateButton, EstimateInput } from '../components/EstimatePicker.tsx';
 import { Field, Select, TextArea, TextInput, minutesText, parseMinutes } from '../components/fields.tsx';
 import { Button, Card, Chip, CompanyDot, EmptyState, Label, StatusChip, companyColor } from '../components/ui.tsx';
 import { useStartTimer } from '../lib/actions.ts';
+import { readDraft, taskDraftKey, writeDraft } from '../lib/drafts.ts';
 import { duration, timeOfDay, MINUTE } from '../lib/format.ts';
 import {
   useCatalog,
@@ -309,7 +311,7 @@ function TaskTree({ project }: { project: Project }) {
                         </option>
                       ))}
                     </select>
-                    <EstimateCell task={n.task} onSave={(m) => patch.mutate({ id: n.task.id, body: { estimateMinutes: m } })} />
+                    <EstimateButton minutes={n.task.estimateMinutes} label={`Estimate for ${n.task.name}`} onSave={(m) => patch.mutate({ id: n.task.id, body: { estimateMinutes: m } })} />
                     <span className={`num w-[86px] text-right text-[13px] ${over ? 'font-semibold text-danger' : 'text-text-2'}`} title={n.hasChildren ? `Own ${duration(n.task.time.own)}` : undefined}>
                       {duration(n.task.time.total)}
                     </span>
@@ -331,9 +333,9 @@ function TaskTree({ project }: { project: Project }) {
                       </IconButton>
                     </span>
                   </div>
-                  {addingUnder === n.task.id && (
+                  {(addingUnder === n.task.id || !!readDraft(taskDraftKey(project.id, n.task.id))) && (
                     <div style={{ paddingLeft: (n.depth + 1) * 26 }} className="pb-2">
-                      <AddTask projectId={project.id} parentId={n.task.id} autoFocus onDone={() => setAddingUnder(null)} />
+                      <AddTask projectId={project.id} parentId={n.task.id} autoFocus={addingUnder === n.task.id} onDone={() => setAddingUnder(null)} />
                     </div>
                   )}
                 </motion.li>
@@ -396,35 +398,22 @@ function InlineName({ task, done, onSave }: { task: TaskWithTime; done: boolean;
   );
 }
 
-function EstimateCell({ task, onSave }: { task: TaskWithTime; onSave: (m: number | null) => void }) {
-  const [value, setValue] = useState(minutesText(task.estimateMinutes));
-  const [bad, setBad] = useState(false);
-  return (
-    <input
-      value={value}
-      placeholder="est."
-      aria-label={`Estimate for ${task.name}`}
-      aria-invalid={bad}
-      onChange={(e) => {
-        setValue(e.target.value);
-        setBad(parseMinutes(e.target.value) === undefined);
-      }}
-      onBlur={() => {
-        const m = parseMinutes(value);
-        if (m === undefined) return;
-        if (m !== task.estimateMinutes) onSave(m);
-        setValue(minutesText(m));
-      }}
-      onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-      className={`num w-[62px] rounded-[6px] border bg-transparent px-1.5 py-0.5 text-right text-[13px] text-text-2 ${bad ? 'border-danger' : 'border-transparent hover:border-line focus:border-accent'}`}
-    />
-  );
-}
-
-/** Add a task: Enter saves and keeps the field open for the next one. Huly links and "1h 30m" are understood. */
+/**
+ * Add a task: Enter or Add saves it and keeps the field open for the next one; Discard throws it away.
+ * Text you leave without adding or discarding stays as a greyed-out draft, even after a restart.
+ * Huly links and "1h 30m" are understood.
+ */
 function AddTask({ projectId, parentId, autoFocus, onDone }: { projectId: string; parentId: string | null; autoFocus?: boolean; onDone?: () => void }) {
-  const [text, setText] = useState('');
+  const key = taskDraftKey(projectId, parentId);
+  const [text, setTextState] = useState(() => readDraft(key));
+  const [focused, setFocused] = useState(!!autoFocus);
   const ref = useRef<HTMLInputElement>(null);
+  const setText = (v: string | ((prev: string) => string)) =>
+    setTextState((prev) => {
+      const next = typeof v === 'function' ? v(prev) : v;
+      writeDraft(key, next);
+      return next;
+    });
   const isHuly = /https?:\/\/\S+\/tracker\//.test(text);
   const createTask = useMutate<{ name: string }>('POST', () => '/api/tasks', (v) => ({ projectId, parentId, name: v.name }));
   const quick = useMutate<{ text: string }>('POST', () => '/api/quick-add', (v) => ({ text: v.text, projectId, parentId }));
@@ -441,17 +430,25 @@ function AddTask({ projectId, parentId, autoFocus, onDone }: { projectId: string
       setText((now) => now || t);
     }
   };
+  const discard = () => {
+    setText('');
+    onDone?.();
+  };
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       void submit();
     }
-    if (e.key === 'Escape') onDone?.();
+    // Escape leaves the field; what you typed stays as a draft.
+    if (e.key === 'Escape') (e.target as HTMLInputElement).blur();
   };
   const error = createTask.error ?? quick.error;
+  const draft = !focused && !!text.trim();
+  // Keep focus in the field when a button is pressed, so pressing Add does not first turn the text into a draft.
+  const keep = (e: React.MouseEvent) => e.preventDefault();
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-2">
+      <div className={`flex items-center gap-2 rounded-field ${draft ? 'bg-surface-2' : ''}`}>
         <Plus size={16} className="shrink-0 text-text-3" aria-hidden="true" />
         <input
           ref={ref}
@@ -459,12 +456,27 @@ function AddTask({ projectId, parentId, autoFocus, onDone }: { projectId: string
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onKey}
-          onBlur={() => !text && onDone?.()}
+          onFocus={() => setFocused(true)}
+          onBlur={() => {
+            setFocused(false);
+            if (!text.trim()) onDone?.();
+          }}
           aria-label={parentId ? 'New subtask' : 'New task'}
           placeholder={parentId ? 'Subtask name, Enter to add' : 'Add a task: name, "Blog cover 1h 30m", or paste a Huly link'}
-          className="min-h-9 flex-1 rounded-field border border-transparent bg-transparent px-2 text-sm placeholder:text-text-3 hover:border-line focus:border-accent"
+          className={`min-h-9 flex-1 rounded-field border border-transparent bg-transparent px-2 text-sm placeholder:text-text-3 hover:border-line focus:border-accent ${draft ? 'text-text-3 italic' : ''}`}
         />
+        {draft && <Chip>Draft</Chip>}
         {isHuly && <Chip>Huly link</Chip>}
+        {text.trim() && (
+          <span className="flex shrink-0 gap-1.5">
+            <Button size="sm" variant="primary" onMouseDown={keep} onClick={() => void submit()} disabled={createTask.isPending || quick.isPending}>
+              Add
+            </Button>
+            <Button size="sm" onMouseDown={keep} onClick={discard} aria-label={parentId ? 'Discard subtask' : 'Discard task'}>
+              Discard
+            </Button>
+          </span>
+        )}
       </div>
       {error && <span className="pl-7 text-sm text-danger">{error.message}</span>}
     </div>
@@ -536,9 +548,11 @@ function Overview({ project: p }: { project: Project }) {
             ))}
           </Select>
         </Field>
-        <Field label="Estimate" hint={estimate === undefined ? 'Use 6h, 90m or 1:30' : undefined}>
-          <TextInput value={draft.estimateMinutes ?? minutesText(p.estimateMinutes)} onChange={set('estimateMinutes')} aria-invalid={estimate === undefined} />
-        </Field>
+        <div className="md:col-span-2">
+          <Field label="Estimate" hint={estimate === undefined ? 'Use 6h, 90m or 1:30' : 'Pick a length, use − and +, or type one.'}>
+            <EstimateInput value={draft.estimateMinutes ?? minutesText(p.estimateMinutes)} onChange={(v) => setDraft({ ...draft, estimateMinutes: v })} />
+          </Field>
+        </div>
         <Field label="Start date">
           <TextInput type="date" value={v('startDate')} onChange={set('startDate')} />
         </Field>

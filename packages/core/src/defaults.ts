@@ -68,6 +68,22 @@ export const DEFAULT_SETTINGS = {
   /** Days per calendar year, entered by hand in Settings (decision R12). Missing = not tracked. */
   leaveAllowance: {} as Partial<Record<'sick' | 'annual' | 'alter' | 'earned', number>>,
   autoLockMinutes: 30,
+  /** Blocker buttons in Start and End Workday; ones you add are saved here. */
+  blockerPresets: [
+    { label: 'Fever', levels: true },
+    { label: 'Headache', levels: true },
+    { label: 'Cold', levels: true },
+  ] as { label: string; levels: boolean }[],
+  /** Short-break reasons; "{time}" becomes the break length. */
+  breakReasons: [
+    'Taking a break for {time}',
+    'Unavailable for {time}',
+    'Taking a break due to electricity gone',
+    'Taking a break due to internet issue',
+    'Stepping out for prayer, back in {time}',
+  ] as string[],
+  /** Lengths offered for a short break, in minutes. */
+  breakLengths: [10, 15, 30, 60] as number[],
   /** Direction A, Clean Studio. 'auto' = light by day, dark from `darkFrom` (times are placeholders until decided). */
   theme: { mode: 'auto' as 'auto' | 'light' | 'dark', lightFrom: '06:00', darkFrom: '18:00' },
 } as const;

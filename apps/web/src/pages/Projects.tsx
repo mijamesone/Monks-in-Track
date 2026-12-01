@@ -3,6 +3,7 @@ import { ExternalLink, Plus } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useMemo, useState } from 'react';
 import { Dialog } from '../components/Dialog.tsx';
+import { EstimateInput } from '../components/EstimatePicker.tsx';
 import { Field, Select, TextInput, parseMinutes } from '../components/fields.tsx';
 import { Button, Card, Chip, CompanyDot, EmptyState, Label, StatusChip, companyColor } from '../components/ui.tsx';
 import { api } from '../lib/api.ts';
@@ -264,10 +265,10 @@ function NewProjectDialog({ open, onClose }: { open: boolean; onClose: () => voi
           <Field label="Huly project link">
             <TextInput type="url" value={value.hulyUrl} onChange={set('hulyUrl')} placeholder="https://huly…" />
           </Field>
-          <Field label="Estimate" hint={estimate === undefined ? 'Use 6h, 90m or 1:30' : 'e.g. 6h or 1h 30m'}>
-            <TextInput value={value.estimate} onChange={set('estimate')} aria-invalid={estimate === undefined} />
-          </Field>
         </div>
+        <Field label="Estimate" hint={estimate === undefined ? 'Use 6h, 90m or 1:30' : 'Pick a length, use − and +, or type one.'}>
+          <EstimateInput value={value.estimate} onChange={(v) => setForm({ ...form, estimate: v })} />
+        </Field>
         {create.error && <p className="m-0 text-sm text-danger">{create.error.message}</p>}
         <div className="flex justify-end gap-2">
           <Button onClick={onClose}>Cancel</Button>

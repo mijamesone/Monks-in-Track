@@ -246,4 +246,39 @@ export const MIGRATIONS: readonly string[] = [
   );
   CREATE INDEX activity_entity ON activity(entity, entity_id, at);
   `,
+  // 2 · version 0.2.0: break messages in history, plans to make up time, and "touched today" for the evening review.
+  `
+  CREATE TABLE reports_v2 (
+    id                 TEXT PRIMARY KEY,
+    workday_id         TEXT REFERENCES workdays(id),
+    type               TEXT NOT NULL CHECK (type IN ('morning', 'evening', 'lunch_start', 'lunch_end', 'break_start', 'break_end')),
+    generated_text     TEXT NOT NULL,
+    final_text         TEXT NOT NULL,
+    copied_at          INTEGER,
+    sent_at            INTEGER,
+    discord_message_id TEXT,
+    locked             INTEGER NOT NULL DEFAULT 0 CHECK (locked IN (0, 1)),
+    created_at         INTEGER NOT NULL
+  );
+  INSERT INTO reports_v2 (id, workday_id, type, generated_text, final_text, copied_at, sent_at, discord_message_id, locked, created_at)
+    SELECT id, workday_id, type, generated_text, final_text, copied_at, sent_at, discord_message_id, locked, created_at FROM reports;
+  DROP TABLE reports;
+  ALTER TABLE reports_v2 RENAME TO reports;
+  CREATE INDEX reports_workday ON reports(workday_id);
+
+  -- "I left early and will make it up": how long, when, why. Open until marked made up.
+  CREATE TABLE makeup_plans (
+    id         TEXT PRIMARY KEY,
+    workday_id TEXT NOT NULL REFERENCES workdays(id),
+    minutes    INTEGER NOT NULL CHECK (minutes > 0),
+    due        TEXT NOT NULL CHECK (due IN ('tonight', 'tomorrow', 'later')),
+    reason     TEXT,
+    created_at INTEGER NOT NULL,
+    done_at    INTEGER
+  );
+  CREATE UNIQUE INDEX makeup_one_per_workday ON makeup_plans(workday_id);
+
+  -- Last time you changed a task (status, name, estimate, subtasks…). Moving it between plan columns does not count.
+  ALTER TABLE tasks ADD COLUMN touched_at INTEGER;
+  `,
 ];

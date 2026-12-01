@@ -202,7 +202,11 @@ export function createApp(ctx: Ctx, opts: AppOptions = {}) {
     c.json(T.resolveTimerReview(ctx, await body(c, z.discriminatedUnion('action', [z.object({ action: z.literal('keep_all') }), z.object({ action: z.literal('discard_unattended') }), z.object({ action: z.literal('keep_until'), until: instant })])))),
   );
   app.post('/api/heartbeat', async (c) => c.json(T.heartbeat(ctx, (await body(c, z.object({ interaction: z.boolean().optional() }))).interaction ?? false)));
-  app.post('/api/breaks/start', async (c) => c.json(T.startBreak(ctx, (await body(c, z.object({ kind: z.enum(['break', 'lunch']) }))).kind), 201));
+  app.post('/api/breaks/start', async (c) => {
+    const b = await body(c, z.object({ kind: z.enum(['break', 'lunch']), minutes: z.number().int().min(1).max(480).optional(), reason: z.string().max(300).nullable().optional() }));
+    return c.json(T.startBreak(ctx, b.kind, undefined, { minutes: b.minutes, reason: b.reason }), 201);
+  });
+  app.post('/api/breaks/cancel', (c) => c.json(T.cancelBreak(ctx)));
   app.post('/api/breaks/extend', async (c) => c.json(T.extendBreak(ctx, (await body(c, z.object({ minutes: z.number().int().min(1).max(120) }))).minutes)));
   app.post('/api/breaks/end', async (c) => c.json(T.endBreak(ctx, await body(c, z.object({ resume: z.boolean().optional() })))));
 
@@ -225,6 +229,7 @@ export function createApp(ctx: Ctx, opts: AppOptions = {}) {
   app.post('/api/entries/:id/restart', async (c) => c.json(T.restartEntry(ctx, c.req.param('id'), await body(c, z.object({ startWorkday: z.boolean().optional() }))), 201));
 
   // ── workday ──
+  const makeUp = z.object({ minutes: z.number().int().min(1).max(24 * 60), when: z.enum(['tonight', 'tomorrow', 'later']), reason: z.string().max(300).nullable().optional() });
   app.get('/api/workday', (c) => {
     const wd = W.currentWorkday(ctx);
     return c.json({ workday: wd ? W.workdaySummary(ctx, wd.id) : null, carryOver: wd ? [] : W.carryOverSuggestions(ctx) });
@@ -249,15 +254,18 @@ export function createApp(ctx: Ctx, opts: AppOptions = {}) {
             at: instant.optional(),
             running: z.discriminatedUnion('action', [z.object({ action: z.literal('stop_now') }), z.object({ action: z.literal('stop_at'), at: instant }), z.object({ action: z.literal('keep') })]).optional(),
             blocker: z.string().max(500).nullable().optional(),
+            makeUp: makeUp.nullable().optional(),
           }),
         ),
       ),
     ),
   );
   app.post('/api/workday/:id/reopen', (c) => c.json(W.reopenWorkday(ctx, c.req.param('id'))));
+  app.get('/api/makeup', (c) => c.json(W.listMakeUp(ctx, { includeDone: c.req.query('all') === '1' })));
+  app.patch('/api/makeup/:id', async (c) => c.json(W.setMakeUpDone(ctx, c.req.param('id'), (await body(c, z.object({ done: z.boolean() }))).done)));
 
   // ── reports ──
-  const reportType = z.enum(['morning', 'evening', 'lunch_start', 'lunch_end']);
+  const reportType = z.enum(['morning', 'evening', 'lunch_start', 'lunch_end', 'break_start', 'break_end']);
   app.post('/api/reports/generate', async (c) => {
     const b = await body(
       c,
@@ -269,6 +277,10 @@ export function createApp(ctx: Ctx, opts: AppOptions = {}) {
         mergeGroups: z.boolean().optional(),
         includeNote: z.boolean().optional(),
         at: instant.optional(),
+        includeTaskIds: z.array(id).max(200).optional(),
+        excludeTaskIds: z.array(id).max(200).optional(),
+        excludeProjectIds: z.array(id).max(200).optional(),
+        makeUp: makeUp.nullable().optional(),
       }),
     );
     return c.json(R.buildReport(ctx, b.type, b));
