@@ -6,7 +6,7 @@ Every feature the app has today, where it currently lives on screen, and whether
 
 **Test column.** `e2e: m4` means a step in `e2e/suites/m4-workday.mjs` uses this feature through the real interface. `server` means it is covered by the API tests only (`pnpm test`). `none` means no automated check yet: verify it by hand after a redesign.
 
-Last updated: M5 (Plan board, full Dashboard, hours analytics). This is the complete Phase 1 feature set.
+Last updated: version 0.2.0 (fixes and changes from the first real workdays, listed in their own section below).
 
 ## App frame
 
@@ -177,6 +177,26 @@ Last updated: M5 (Plan board, full Dashboard, hours analytics). This is the comp
 | Theme: auto / light / dark, light from, dark from | Settings | none |
 | Backups: folder, daily time, keep days, Back up now, list, Restore (saves a copy first) | Settings › Backups | e2e: gate-phase1; server |
 | Security: set / change / remove PIN, auto-lock minutes, Lock now; unlock screen | Settings › Security (PIN) | e2e: gate-phase1; server |
+
+## Added in 0.2.0 (from your first real workdays)
+
+| Feature | Where it is now | Test |
+|---|---|---|
+| Check-in cannot be set later than now; warning with "Move check-in to HH:MM" when check-in is later than now or than your first timer | Check-in Edit; Dashboard, Start and End Workday | server: v020; warning: none (the state can no longer be created) |
+| Estimate picker: one-click lengths, −15m / +15m, typing still works | New project, project Overview, task rows (click the estimate) | e2e: v020, m2 |
+| Adding a task: Add and Discard buttons; unfinished text stays as a greyed Draft, also after a restart | Project › Tasks (tasks and subtasks) | e2e: v020 |
+| Focus suggestions show main tasks; "N subtasks" dropdown adds subtasks one by one or all | Start Workday › Today's focus | e2e: v020 |
+| Blocker buttons: None, Fever, Headache, Cold, Add your own (kept as a button); Mild / Moderate / Severe; several at once | Start Workday › Blocker; End Workday › Review | e2e: m4 |
+| Paused state with Resume and Done (instead of "Nothing running") | Dashboard Active timer card; timer bar | e2e: v020 |
+| Timer shows today's total on the task, so it carries on after a pause; "this session" in small text | Timer bar, Dashboard | e2e: v020; server |
+| Break menu: Lunch (1 hr, "Taking lunch break") or Short break (length, then a reason or your own message), copy and save | Timer bar › Break | e2e: v020 |
+| During a break: +5m, +15m, Cancel break (removes a mistaken break; the timer carries on as one entry) | Timer bar | e2e: v020; server |
+| "Welcome back" message after a break whose start message you copied | Timer bar › Back to work | none |
+| End Workday: Now / 15m ago / 30m ago for check-out; clear error with the fix when check-out is before check-in | End Workday › Review | e2e: v020 |
+| "You worked X extra / X short today" banner with the overall balance | End Workday › Review | e2e: v020 |
+| Leaving early: how long, Tonight / Tomorrow / Another office day, reason; goes into the evening first line; saved and reminded until marked made up | End Workday › Review; Dashboard "Time to make up" | e2e: v020; server |
+| In progress lists everything you touched (time on tasks, project time, tasks you changed); remove with ×, add with "+ Add a task you worked on"; the evening message follows | End Workday › Review | e2e: v020 (listed); server (add/remove) |
+| Break messages in Message history | Reports › Message history | server |
 
 ## Windows app (apps/desktop)
 

@@ -293,7 +293,7 @@ export function TomorrowCard() {
 /** After work: today's copied messages. */
 export function TodaysMessagesCard({ workdayId }: { workdayId: string }) {
   const reports = useReports({ workdayId, limit: 20 });
-  const label = { morning: 'Morning', evening: 'Evening', lunch_start: 'Lunch start', lunch_end: 'Back from lunch' } as const;
+  const label = { morning: 'Morning', evening: 'Evening', lunch_start: 'Lunch start', lunch_end: 'Back from lunch', break_start: 'Break', break_end: 'Back from break' } as const;
   return (
     <Card className="px-5 pt-4 pb-3" label="Today's messages">
       <CardTitle

@@ -1,7 +1,7 @@
 {
   "name": "@monkstracker/desktop",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "MonksTracker for Windows: the same web app in its own window, with the local server built in.",
   "productName": "MonksTracker",
   "author": "mijamesone",

@@ -50,6 +50,9 @@ export interface Catalog {
     lunchMinutes: number;
     lunchExtendOptions: number[];
     breakMinutes: number;
+    blockerPresets?: { label: string; levels: boolean }[];
+    breakReasons?: string[];
+    breakLengths?: number[];
   } & Record<string, unknown>;
 }
 
@@ -62,6 +65,8 @@ export interface Entry {
   workdayId: string | null;
   startedAt: number;
   endedAt: number | null;
+  /** For a break: its reason message. */
+  note?: string | null;
 }
 
 export interface EntryContext {
@@ -73,6 +78,8 @@ export interface EntryContext {
   estimateMinutes: number | null;
   revision: { number: number; title: string } | null;
   priorMs: number;
+  /** Already tracked today on the same task (or project time), not counting this entry. */
+  todayPriorMs: number;
 }
 
 export interface TimerReview {
@@ -94,6 +101,8 @@ export interface TimerState {
   breakPlannedEnd: number | null;
   resumeContext: EntryContext | null;
   lunchTaken: boolean;
+  /** Nothing running and no break, and the last work ended within the open workday. */
+  paused: boolean;
 }
 
 export interface EntryWithContext extends Entry {
@@ -111,6 +120,8 @@ export interface WorkdaySummary {
   balanceMs: number | null;
   balanceTodayMinutes: number;
   runningBalanceMinutes: number;
+  /** Start of the first entry of the workday. */
+  firstEntryAt: number | null;
 }
 
 export interface Task {
@@ -140,7 +151,7 @@ export interface ProjectSummary {
   completion: { done: number; total: number; percent: number | null };
 }
 
-export type ReportType = 'morning' | 'evening' | 'lunch_start' | 'lunch_end';
+export type ReportType = 'morning' | 'evening' | 'lunch_start' | 'lunch_end' | 'break_start' | 'break_end';
 
 export interface SavedReport {
   id: string;
@@ -169,4 +180,19 @@ export interface WorkdayReview {
   revisions: { id: string; projectId: string; projectName: string; number: number; title: string; status: string; completedToday: boolean }[];
   trackedByTask: Record<string, number>;
   morningBlocker: string | null;
+  /** Projects you tracked time on directly (Track project time). */
+  projectWork: { projectId: string; name: string; trackedMs: number }[];
+}
+
+export type MakeUpWhen = 'tonight' | 'tomorrow' | 'later';
+
+export interface MakeUpPlan {
+  id: string;
+  workdayId: string;
+  date: string;
+  minutes: number;
+  due: MakeUpWhen;
+  reason: string | null;
+  createdAt: number;
+  doneAt: number | null;
 }

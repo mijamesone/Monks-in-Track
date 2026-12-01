@@ -1,13 +1,16 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Reorder } from 'motion/react';
-import { ArrowDown, ArrowUp, GripVertical, Plus, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ChevronDown, GripVertical, Plus, X } from 'lucide-react';
+import { leaveEarlyNote } from '@monkstracker/core';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { patch, post } from '../lib/api.ts';
 import { duration, signedMinutes, timeOfDay, MINUTE } from '../lib/format.ts';
-import { keys, useCatalog, usePlan, useProjects, useTimer, useWorkday, useWorkdayReview } from '../lib/queries.ts';
-import type { Task, WorkdaySummary } from '../lib/types.ts';
+import { keys, useCatalog, useMakeUp, useMutate, usePlan, usePlanBoard, useProjectTasks, useProjects, useTimer, useWorkday, useWorkdayReview } from '../lib/queries.ts';
+import type { MakeUpWhen, Task, WorkdaySummary } from '../lib/types.ts';
 import { Dialog } from './Dialog.tsx';
-import { Field, TextArea, TimeInput, parseClock } from './fields.tsx';
+import { EstimateInput } from './EstimatePicker.tsx';
+import { Field, Select, TextInput, TimeInput, minutesText, parseClock, parseMinutes } from './fields.tsx';
+import { BlockerPicker } from './BlockerPicker.tsx';
 import { ReportComposer } from './ReportComposer.tsx';
 import { Button, Chip, CompanyDot, StatusChip, companyColor } from './ui.tsx';
 
@@ -87,12 +90,15 @@ function useTaskMeta() {
   return { statuses, dot, projectName, isOpen };
 }
 
-function TaskLine({ task, children }: { task: Task; children?: ReactNode }) {
+function TaskLine({ task, parentName, children }: { task: Task; parentName?: string; children?: ReactNode }) {
   const meta = useTaskMeta();
   return (
     <div className="flex min-h-10 items-center gap-3 text-sm">
       <CompanyDot color={meta.dot(task)} />
-      <span className="min-w-0 flex-1 truncate">{task.name}</span>
+      <span className="min-w-0 flex-1 truncate">
+        {parentName && <span className="text-text-3">{parentName} › </span>}
+        {task.name}
+      </span>
       <span className="hidden max-w-[160px] truncate text-xs text-text-3 sm:inline">{meta.projectName(task)}</span>
       {task.hulyKey && <span className="hidden text-xs text-text-3 md:inline">{task.hulyKey}</span>}
       <StatusChip status={meta.statuses.get(task.statusId)} />
@@ -144,6 +150,46 @@ export function CheckInEditor({ summary }: { summary: WorkdaySummary }) {
   );
 }
 
+/**
+ * Warns when the check-in time does not fit your work: later than now, or later than your first timer
+ * (that time would not count in the workday). One click moves check-in to fix it.
+ */
+export function CheckInWarning({ summary }: { summary: WorkdaySummary }) {
+  const qc = useQueryClient();
+  const [error, setError] = useState<string | null>(null);
+  const now = Date.now();
+  const checkIn = summary.workday.checkInAt;
+  const first = summary.firstEntryAt;
+  if (summary.workday.checkOutAt !== null) return null;
+  const inFuture = checkIn > now;
+  const afterFirst = first !== null && first < checkIn;
+  if (!inFuture && !afterFirst) return null;
+  const target = afterFirst ? first! : Math.floor(now / MINUTE) * MINUTE;
+  const fix = async () => {
+    try {
+      await patch(`/api/workday/${summary.workday.id}/check-in`, { checkInAt: target });
+      setError(null);
+      void qc.invalidateQueries({ queryKey: keys.workday });
+      void qc.invalidateQueries({ queryKey: ['workday-review'] });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not change the check-in time.');
+    }
+  };
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-3 rounded-field bg-amber px-4 py-3 text-sm text-on-fill">
+      <span className="min-w-0 flex-1">
+        {afterFirst
+          ? `Your check-in is ${timeOfDay(checkIn)}, but your first timer started at ${timeOfDay(first!)}. Work before check-in does not count in today’s workday.`
+          : `Your check-in (${timeOfDay(checkIn)}) is later than now (${timeOfDay(now)}).`}
+        {error && <span className="block font-semibold">{error}</span>}
+      </span>
+      <Button size="sm" variant="primary" onClick={() => void fix()}>
+        Move check-in to {timeOfDay(target)}
+      </Button>
+    </div>
+  );
+}
+
 /** Flow 1: check-in is saved the moment this opens; then carry over, focus, blocker and the morning message. */
 function StartWorkdayWizard({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
@@ -188,7 +234,18 @@ function StartWorkdayWizard({ onClose }: { onClose: () => void }) {
     if (running?.workday.morningBlocker) setBlocker(running.workday.morningBlocker);
   }, [today.data, meta.statuses.size]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const all = useMemo(() => new Map([...(today.data ?? []), ...(week.data ?? []), ...(backlog.data ?? [])].map((t) => [t.id, t])), [today.data, week.data, backlog.data]);
+  const board = usePlanBoard();
+  // Subtasks added from a dropdown may not be in any plan list yet; remember them so focus can show them.
+  const [picked, setPicked] = useState<Task[]>([]);
+  const all = useMemo(
+    () => new Map([...(today.data ?? []), ...(week.data ?? []), ...(backlog.data ?? []), ...picked].map((t) => [t.id, t])),
+    [today.data, week.data, backlog.data, picked],
+  );
+  const plannedIds = useMemo(() => new Set([...(today.data ?? []), ...(week.data ?? []), ...(backlog.data ?? [])].map((t) => t.id)), [today.data, week.data, backlog.data]);
+  const addToFocus = (tasks: Task[]) => {
+    setPicked((p) => [...p, ...tasks.filter((t) => !p.some((x) => x.id === t.id))]);
+    setFocus((f) => [...f, ...tasks.map((t) => t.id).filter((id) => !f.includes(id))]);
+  };
   const toFocus = () => {
     // Keep any order you already made; add newly ticked carry-overs at the end.
     const keep = focus.filter((id) => ticked.has(id) || !(carry ?? []).some((t) => t.id === id));
@@ -222,12 +279,13 @@ function StartWorkdayWizard({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const suggestions = (list: Task[] | undefined) => (list ?? []).filter((t) => meta.isOpen(t) && !focus.includes(t.id));
 
   return (
     <Dialog open onClose={onClose} title="Start Workday" width={760}>
       <Steps steps={['Carry over', "Today's focus", 'Blocker', 'Message']} current={step} />
       {running && <CheckInEditor summary={running} />}
+      {running && <CheckInWarning summary={running} />}
+      {running && <MakeUpReminder />}
       {error && <p className="m-0 text-sm text-danger">{error}</p>}
 
       {step === 0 && (
@@ -306,9 +364,9 @@ function StartWorkdayWizard({ onClose }: { onClose: () => void }) {
             </Reorder.Group>
           )}
 
-          <SuggestionList title="From This Week" tasks={suggestions(week.data)} onAdd={(id) => setFocus([...focus, id])} empty="Nothing else planned for this week." />
+          <SuggestionList title="From This Week" tasks={week.data ?? []} focus={focus} plannedIds={plannedIds} counts={board.data?.subtaskCounts ?? {}} parents={board.data?.parents ?? {}} onAdd={addToFocus} empty="Nothing else planned for this week." />
           {showBacklog ? (
-            <SuggestionList title="From Backlog" tasks={suggestions(backlog.data)} onAdd={(id) => setFocus([...focus, id])} empty="The backlog is empty." />
+            <SuggestionList title="From Backlog" tasks={backlog.data ?? []} focus={focus} plannedIds={plannedIds} counts={board.data?.subtaskCounts ?? {}} parents={board.data?.parents ?? {}} onAdd={addToFocus} empty="The backlog is empty." />
           ) : (
             <button type="button" className="self-start text-sm font-semibold text-accent-ink underline-offset-2 hover:underline" onClick={() => setShowBacklog(true)}>
               Show backlog tasks too
@@ -325,9 +383,10 @@ function StartWorkdayWizard({ onClose }: { onClose: () => void }) {
 
       {step === 2 && (
         <div className="flex flex-col gap-4">
-          <Field label="Blocker" hint="Leave empty for “None”.">
-            <TextArea autoFocus value={blocker} onChange={(e) => setBlocker(e.target.value)} placeholder="None" />
-          </Field>
+          <div className="flex flex-col gap-2">
+            <span className="text-[13px] font-medium text-text-2">Blocker</span>
+            <BlockerPicker value={blocker} onChange={setBlocker} />
+          </div>
           <div className="flex justify-between gap-2">
             <Button onClick={() => setStep(1)}>Back</Button>
             <Button variant="primary" onClick={() => void toMessage()} disabled={saving}>
@@ -352,22 +411,42 @@ function StartWorkdayWizard({ onClose }: { onClose: () => void }) {
   );
 }
 
-function SuggestionList({ title, tasks, onAdd, empty }: { title: string; tasks: Task[]; onAdd: (id: string) => void; empty: string }) {
+/**
+ * Suggestions for Today's focus: one row per main task. Its open subtasks sit in a dropdown, to add
+ * one by one or all at once. A subtask whose main task is not planned shows as "Main › Subtask".
+ */
+function SuggestionList({
+  title,
+  tasks,
+  focus,
+  plannedIds,
+  counts,
+  parents,
+  onAdd,
+  empty,
+}: {
+  title: string;
+  tasks: Task[];
+  focus: string[];
+  parents: Record<string, string>;
+  /** Every task in Today, This Week and Backlog: a subtask whose main task is among them is reached through it. */
+  plannedIds: Set<string>;
+  counts: Record<string, number>;
+  onAdd: (tasks: Task[]) => void;
+  empty: string;
+}) {
+  const meta = useTaskMeta();
+  // A subtask is reached through its main task's dropdown, unless that main task is already in focus or not planned.
+  const rows = tasks.filter((t) => meta.isOpen(t) && !focus.includes(t.id) && !(t.parentId && plannedIds.has(t.parentId) && !focus.includes(t.parentId)));
   return (
     <section aria-label={title} className="flex flex-col gap-1">
       <span className="text-[13px] font-semibold text-text-2">{title}</span>
-      {tasks.length === 0 ? (
+      {rows.length === 0 ? (
         <span className="text-sm text-text-3">{empty}</span>
       ) : (
-        <ul className="m-0 flex max-h-56 list-none flex-col divide-y divide-divider overflow-y-auto p-0">
-          {tasks.map((t) => (
-            <li key={t.id}>
-              <TaskLine task={t}>
-                <Button size="sm" aria-label={`Add ${t.name} to focus`} onClick={() => onAdd(t.id)} className="px-2">
-                  <Plus size={14} aria-hidden="true" />
-                </Button>
-              </TaskLine>
-            </li>
+        <ul className="m-0 flex max-h-72 list-none flex-col divide-y divide-divider overflow-y-auto p-0">
+          {rows.map((t) => (
+            <SuggestionRow key={t.id} task={t} parentName={t.parentId ? parents[t.parentId] : undefined} subtaskCount={counts[t.id] ?? 0} focus={focus} onAdd={onAdd} />
           ))}
         </ul>
       )}
@@ -375,13 +454,87 @@ function SuggestionList({ title, tasks, onAdd, empty }: { title: string; tasks: 
   );
 }
 
+function SuggestionRow({ task, parentName, subtaskCount, focus, onAdd }: { task: Task; parentName?: string; subtaskCount: number; focus: string[]; onAdd: (tasks: Task[]) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <li className="flex flex-col">
+      <TaskLine task={task} parentName={parentName}>
+        {subtaskCount > 0 && (
+          <Button size="sm" aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show'} subtasks of ${task.name}`} onClick={() => setOpen(!open)} className="px-2">
+            {subtaskCount} {subtaskCount === 1 ? 'subtask' : 'subtasks'}
+            <ChevronDown size={14} aria-hidden="true" className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+          </Button>
+        )}
+        <Button size="sm" aria-label={`Add ${task.name} to focus`} onClick={() => onAdd([task])} className="px-2">
+          <Plus size={14} aria-hidden="true" />
+        </Button>
+      </TaskLine>
+      {open && <SubtaskPicker parent={task} focus={focus} onAdd={onAdd} />}
+    </li>
+  );
+}
+
+function SubtaskPicker({ parent, focus, onAdd }: { parent: Task; focus: string[]; onAdd: (tasks: Task[]) => void }) {
+  const meta = useTaskMeta();
+  const tasks = useProjectTasks(parent.projectId);
+  if (!tasks.data) return <div className="mb-2 ml-8 h-8 animate-pulse rounded-field bg-sunken" aria-label="Loading" />;
+  // Every open subtask below this task, in tree order.
+  const byParent = new Map<string, Task[]>();
+  for (const t of tasks.data) if (t.parentId) byParent.set(t.parentId, [...(byParent.get(t.parentId) ?? []), t]);
+  const list: { task: Task; depth: number }[] = [];
+  const walk = (id: string, depth: number) => {
+    for (const c of byParent.get(id) ?? []) {
+      if (meta.isOpen(c)) list.push({ task: c, depth });
+      walk(c.id, depth + 1);
+    }
+  };
+  walk(parent.id, 0);
+  const addable = list.filter((x) => !focus.includes(x.task.id));
+  return (
+    <div className="mb-2 ml-8 flex flex-col rounded-field border border-line bg-surface-2 px-2 py-1" role="group" aria-label={`Subtasks of ${parent.name}`}>
+      {list.length === 0 ? (
+        <span className="py-1 text-sm text-text-3">No open subtasks.</span>
+      ) : (
+        <>
+          {list.map(({ task: t, depth }) => {
+            const inFocus = focus.includes(t.id);
+            return (
+              <div key={t.id} className="flex min-h-9 items-center gap-2 text-sm" style={{ paddingLeft: depth * 16 }}>
+                <span className={`min-w-0 flex-1 truncate ${inFocus ? 'text-text-3' : ''}`}>{t.name}</span>
+                <StatusChip status={meta.statuses.get(t.statusId)} />
+                {inFocus ? (
+                  <span className="text-xs text-text-3">In focus</span>
+                ) : (
+                  <Button size="sm" aria-label={`Add ${t.name} to focus`} onClick={() => onAdd([t])} className="px-2">
+                    <Plus size={14} aria-hidden="true" />
+                  </Button>
+                )}
+              </div>
+            );
+          })}
+          {addable.length > 1 && (
+            <button type="button" className="self-start py-1 text-sm font-semibold text-accent-ink underline-offset-2 hover:underline" onClick={() => onAdd(addable.map((x) => x.task))}>
+              Add all {addable.length}
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 type RunningChoice = 'stop_now' | 'stop_at' | 'keep';
+
+const WHEN_LABEL: Record<MakeUpWhen, string> = { tonight: 'Tonight', tomorrow: 'Tomorrow', later: 'Another office day' };
 
 /** Flow 8: decide on a running timer, review the day, write the evening message, then check out. */
 function EndWorkdayWizard({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const workday = useWorkday();
   const timer = useTimer();
+  const today = usePlan('today');
+  const week = usePlan('this_week');
+  const backlog = usePlan('backlog');
   const summary = workday.data?.workday && !workday.data.workday.workday.checkOutAt ? workday.data.workday : null;
   const review = useWorkdayReview(summary?.workday.id ?? null);
   const running = timer.data?.running ?? null;
@@ -395,6 +548,15 @@ function EndWorkdayWizard({ onClose }: { onClose: () => void }) {
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [ending, setEnding] = useState(false);
+  // Your edits to the review lists (they also shape the evening message).
+  const [removedTasks, setRemovedTasks] = useState<string[]>([]);
+  const [removedProjects, setRemovedProjects] = useState<string[]>([]);
+  const [addedTasks, setAddedTasks] = useState<Task[]>([]);
+  // Leaving early.
+  const [makeUpOn, setMakeUpOn] = useState(false);
+  const [makeUpText, setMakeUpText] = useState<string | null>(null);
+  const [makeUpWhen, setMakeUpWhen] = useState<MakeUpWhen>('tonight');
+  const [makeUpReason, setMakeUpReason] = useState('');
   const steps = running ? ['Running timer', 'Review', 'Message'] : ['Review', 'Message'];
   const name = steps[step];
 
@@ -415,22 +577,35 @@ function EndWorkdayWizard({ onClose }: { onClose: () => void }) {
   // Left at its default minute, check-out is the exact moment you pressed End Workday, so a timer
   // started earlier in that same minute still ends before check-out.
   const outAt = typed === openedAt ? pressedAt : typed;
-  const outValid = outAt !== null && outAt > summary.workday.checkInAt && outAt <= Date.now() + MINUTE;
+  const checkIn = summary.workday.checkInAt;
+  const outValid = outAt !== null && outAt > checkIn && outAt <= Date.now() + MINUTE;
+  const outProblem =
+    outAt === null
+      ? 'Check-out: use 24-hour time, e.g. 18:05.'
+      : outAt > Date.now() + MINUTE
+        ? 'Check-out cannot be later than now.'
+        : outAt <= checkIn
+          ? `Check-out (${timeOfDay(outAt)}) is before your check-in (${timeOfDay(checkIn)}). Fix the check-in time above, or pick a later check-out.`
+          : null;
   const stopClock = parseClock(stopAt);
   const stopAtTs = stopClock ? onDayOf(openedAt, stopClock) : null;
-  const balance = outAt !== null ? Math.round((outAt - summary.workday.checkInAt) / MINUTE) - summary.workday.expectedMinutes : 0;
+  const balance = outAt !== null ? Math.round((outAt - checkIn) / MINUTE) - summary.workday.expectedMinutes : 0;
+  const short = balance <= -5;
+  const makeUpMinutes = parseMinutes(makeUpText ?? minutesText(Math.max(0, -balance)));
+  const makeUp = makeUpOn && typeof makeUpMinutes === 'number' && makeUpMinutes > 0 ? { minutes: makeUpMinutes, when: makeUpWhen, reason: makeUpReason.trim() || null } : null;
 
   const end = async () => {
-    if (!outValid || outAt === null) return setError('Check-out must be after check-in and not in the future.');
+    if (!outValid || outAt === null) return setError(outProblem ?? 'Check the check-out time.');
     setEnding(true);
     setError(null);
     try {
       const runningBody =
         !running ? undefined : choice === 'keep' ? { action: 'keep' } : choice === 'stop_at' && stopAtTs !== null ? { action: 'stop_at', at: stopAtTs } : { action: 'stop_now' };
-      await post('/api/workday/end', { at: Math.min(outAt, Date.now()), running: runningBody, blocker: blocker?.trim() || null });
+      await post('/api/workday/end', { at: Math.min(outAt, Date.now()), running: runningBody, blocker: blocker?.trim() || null, makeUp });
       void qc.invalidateQueries({ queryKey: keys.workday });
       void qc.invalidateQueries({ queryKey: keys.timer });
       void qc.invalidateQueries({ queryKey: ['plan'] });
+      void qc.invalidateQueries({ queryKey: ['makeup'] });
       onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not end the workday.');
@@ -440,15 +615,30 @@ function EndWorkdayWizard({ onClose }: { onClose: () => void }) {
   };
 
   const r = review.data;
+  const listed = new Set([...(r?.completed ?? []), ...(r?.inProgress ?? []), ...addedTasks].map((t) => t.id));
+  const inProgress = [...(r?.inProgress ?? []), ...addedTasks.filter((t) => !(r?.inProgress ?? []).some((x) => x.id === t.id))].filter((t) => !removedTasks.includes(t.id));
+  const projectWork = (r?.projectWork ?? []).filter((p) => !removedProjects.includes(p.projectId));
+  const candidates = [...(today.data ?? []), ...(week.data ?? []), ...(backlog.data ?? [])].filter((t, i, a) => a.findIndex((x) => x.id === t.id) === i && (!listed.has(t.id) || removedTasks.includes(t.id)));
   const stat = (value: string, label: string) => (
     <div>
       <div className="num font-head text-[22px] font-extrabold">{value}</div>
       <div className="text-xs text-text-2">{label}</div>
     </div>
   );
+  const quick = (minsAgo: number) => timeOfDay(openedAt - minsAgo * MINUTE);
+  const composerParams = {
+    type: 'evening' as const,
+    workdayId: summary.workday.id,
+    blocker: blocker ?? undefined,
+    at: outAt ?? undefined,
+    includeTaskIds: addedTasks.filter((t) => !removedTasks.includes(t.id)).map((t) => t.id),
+    excludeTaskIds: removedTasks,
+    excludeProjectIds: removedProjects,
+    makeUp,
+  };
 
   return (
-    <Dialog open onClose={onClose} title="End Workday" width={760}>
+    <Dialog open onClose={onClose} title="End Workday" width={780}>
       <Steps steps={steps} current={step} />
       {error && <p className="m-0 text-sm text-danger">{error}</p>}
 
@@ -488,25 +678,143 @@ function EndWorkdayWizard({ onClose }: { onClose: () => void }) {
 
       {name === 'Review' && (
         <div className="flex flex-col gap-5">
-          <div className="flex flex-wrap items-end gap-4">
-            <Field label="Check-out time" hint={`Checked in at ${timeOfDay(summary.workday.checkInAt)}.`}>
+          <CheckInWarning summary={summary} />
+          <div className="flex flex-wrap items-end gap-3">
+            <Field label="Check-out time" hint={`Checked in at ${timeOfDay(checkIn)}.`}>
               <TimeInput value={checkOut} onChange={setCheckOut} className="w-28" />
             </Field>
+            <div className="flex flex-wrap gap-1.5 pb-6" role="group" aria-label="Quick check-out">
+              {(
+                [
+                  [0, 'Now'],
+                  [15, '15m ago'],
+                  [30, '30m ago'],
+                ] as const
+              ).map(([m, label]) => (
+                <Button key={m} size="sm" variant={checkOut === quick(m) ? 'soft' : 'ghost'} onClick={() => setCheckOut(quick(m))}>
+                  {label}
+                </Button>
+              ))}
+            </div>
           </div>
-          <div className="grid grid-cols-2 gap-4 rounded-card bg-surface-2 p-4 sm:grid-cols-5">
-            {stat(outAt ? duration(outAt - summary.workday.checkInAt) : '–', 'workday')}
+          {outProblem && <p className="m-0 -mt-3 text-sm text-danger">{outProblem}</p>}
+
+          {outValid && (
+            <div
+              role="status"
+              className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-card px-5 py-4 ${balance >= 5 ? 'bg-mint text-on-fill' : short ? 'bg-amber text-on-fill' : 'bg-surface-2'}`}
+            >
+              <span className="font-head text-xl font-extrabold">
+                {balance >= 5 ? `You worked ${duration(balance * MINUTE)} extra today` : short ? `${duration(-balance * MINUTE)} short today` : 'Right on your hours today'}
+              </span>
+              <span className="text-sm">
+                {duration((outAt! - checkIn))} of {duration(summary.workday.expectedMinutes * MINUTE)} · overall balance {signedMinutes(summary.runningBalanceMinutes + balance)}
+              </span>
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-4 rounded-card bg-surface-2 p-4 sm:grid-cols-4">
+            {stat(outAt && outValid ? duration(outAt - checkIn) : '–', 'workday')}
             {stat(duration(summary.trackedMs), 'tracked work')}
             {stat(duration(summary.breakMs), 'lunch and breaks')}
             {stat(duration(summary.untrackedMs), 'untracked')}
-            {stat(signedMinutes(balance), `balance today (${signedMinutes(summary.runningBalanceMinutes + balance)} total)`)}
           </div>
+
+          {outValid && (short || makeUpOn) && (
+            <section aria-label="Leaving early" className="flex flex-col gap-3 rounded-card border border-line p-4">
+              <label className="flex items-center gap-3 text-sm font-semibold">
+                <input type="checkbox" checked={makeUpOn} onChange={(e) => setMakeUpOn(e.target.checked)} className="size-4 accent-[var(--mt-accent)]" />
+                I’m leaving early and will make up the time
+              </label>
+              {makeUpOn && (
+                <div className="flex flex-col gap-3 pl-7">
+                  <Field label="How long">
+                    <EstimateInput value={makeUpText ?? minutesText(Math.max(0, -balance))} onChange={setMakeUpText} presets={[30, 60, 90, 120, 180, 240]} />
+                  </Field>
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-[13px] font-medium text-text-2">When</span>
+                    <div className="flex flex-wrap gap-1.5" role="group" aria-label="When you will make it up">
+                      {(Object.keys(WHEN_LABEL) as MakeUpWhen[]).map((w) => (
+                        <Button key={w} size="sm" variant={makeUpWhen === w ? 'primary' : 'ghost'} aria-pressed={makeUpWhen === w} onClick={() => setMakeUpWhen(w)}>
+                          {WHEN_LABEL[w]}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                  <Field label="Reason (optional)">
+                    <TextInput value={makeUpReason} onChange={(e) => setMakeUpReason(e.target.value)} placeholder="e.g. doctor’s appointment" />
+                  </Field>
+                  {makeUp && <p className="m-0 text-sm text-text-2">In the message: “Ending my day ({leaveEarlyNote(makeUp)})”. MonksTracker reminds you until you mark it made up.</p>}
+                </div>
+              )}
+            </section>
+          )}
+
           {!r ? (
             <div className="h-24 animate-pulse rounded-card bg-sunken" aria-label="Loading" />
           ) : (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <ReviewList title="Completed today" tasks={r.completed} empty="Nothing completed today." />
-              <ReviewList title="Still in progress" tasks={r.inProgress} empty="Nothing in progress." tracked={r.trackedByTask} />
-              <ReviewList title="Not started (stays in Today for tomorrow)" tasks={r.unfinished} empty="Every focus task was touched." />
+              <section aria-label="Still in progress" className="flex flex-col gap-1">
+                <span className="text-[13px] font-semibold text-text-2">Still in progress</span>
+                {inProgress.length === 0 && projectWork.length === 0 && <span className="text-sm text-text-3">Nothing in progress.</span>}
+                <ul className="m-0 flex list-none flex-col p-0">
+                  {projectWork.map((p) => (
+                    <li key={p.projectId} className="flex min-h-10 items-center gap-3 text-sm">
+                      <span className="min-w-0 flex-1 truncate">
+                        {p.name} <span className="text-text-3">· project time</span>
+                      </span>
+                      <span className="num text-xs text-text-2">{duration(p.trackedMs)}</span>
+                      <Button size="sm" aria-label={`Remove ${p.name} from today`} onClick={() => setRemovedProjects([...removedProjects, p.projectId])} className="px-2">
+                        <X size={14} aria-hidden="true" />
+                      </Button>
+                    </li>
+                  ))}
+                  {inProgress.map((t) => (
+                    <li key={t.id}>
+                      <TaskLine task={t}>
+                        {r.trackedByTask[t.id] ? <span className="num text-xs text-text-2">{duration(r.trackedByTask[t.id]!)}</span> : null}
+                        <Button
+                          size="sm"
+                          aria-label={`Remove ${t.name} from today`}
+                          onClick={() => {
+                            setRemovedTasks([...removedTasks, t.id]);
+                            setAddedTasks(addedTasks.filter((x) => x.id !== t.id));
+                          }}
+                          className="px-2"
+                        >
+                          <X size={14} aria-hidden="true" />
+                        </Button>
+                      </TaskLine>
+                    </li>
+                  ))}
+                </ul>
+                {candidates.length > 0 && (
+                  <Select
+                    aria-label="Add a task you worked on"
+                    value=""
+                    onChange={(e) => {
+                      const t = candidates.find((x) => x.id === e.target.value);
+                      if (!t) return;
+                      setRemovedTasks(removedTasks.filter((id) => id !== t.id));
+                      if (!(r.inProgress ?? []).some((x) => x.id === t.id)) setAddedTasks([...addedTasks, t]);
+                    }}
+                  >
+                    <option value="">+ Add a task you worked on…</option>
+                    {candidates.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+                {(removedProjects.length > 0 || removedTasks.length > 0) && (
+                  <button type="button" className="self-start text-[13px] font-semibold text-accent-ink underline-offset-2 hover:underline" onClick={() => (setRemovedTasks([]), setRemovedProjects([]))}>
+                    Undo removals
+                  </button>
+                )}
+              </section>
+              <ReviewList title="Not started (stays in Today for tomorrow)" tasks={r.unfinished.filter((t) => !addedTasks.some((x) => x.id === t.id))} empty="Every focus task was touched." />
               <section aria-label="Revisions today" className="flex flex-col gap-1">
                 <span className="text-[13px] font-semibold text-text-2">Revisions today</span>
                 {r.revisions.length === 0 ? (
@@ -527,12 +835,13 @@ function EndWorkdayWizard({ onClose }: { onClose: () => void }) {
               </section>
             </div>
           )}
-          <Field label="Blocker" hint="Prefilled from this morning. Leave empty for “None”.">
-            <TextArea value={blocker ?? ''} onChange={(e) => setBlocker(e.target.value)} placeholder="None" />
-          </Field>
+          <div className="flex flex-col gap-2">
+            <span className="text-[13px] font-medium text-text-2">Blocker (prefilled from this morning)</span>
+            {blocker !== null && <BlockerPicker value={blocker} onChange={setBlocker} />}
+          </div>
           <div className="flex justify-between gap-2">
             {step > 0 ? <Button onClick={() => setStep(step - 1)}>Back</Button> : <Button onClick={onClose}>Cancel</Button>}
-            <Button variant="primary" onClick={() => (outValid ? setStep(step + 1) : setError('Check-out must be after check-in and not in the future.'))}>
+            <Button variant="primary" onClick={() => (outValid ? (setError(null), setStep(step + 1)) : setError(outProblem ?? 'Check the check-out time.'))}>
               Next
             </Button>
           </div>
@@ -541,7 +850,7 @@ function EndWorkdayWizard({ onClose }: { onClose: () => void }) {
 
       {name === 'Message' && outAt !== null && (
         <div className="flex flex-col gap-4">
-          <ReportComposer params={{ type: 'evening', workdayId: summary.workday.id, blocker: blocker ?? undefined, at: outAt }} />
+          <ReportComposer params={composerParams} />
           <div className="flex justify-between gap-2 border-t border-divider pt-4">
             <Button onClick={() => setStep(step - 1)}>Back</Button>
             <Button variant="done" onClick={() => void end()} disabled={ending}>
@@ -551,6 +860,32 @@ function EndWorkdayWizard({ onClose }: { onClose: () => void }) {
         </div>
       )}
     </Dialog>
+  );
+}
+
+/** Time you said you would make up: shown until you tick it off. */
+export function MakeUpReminder() {
+  const makeUp = useMakeUp();
+  const done = useMutate<{ id: string }>('PATCH', (v) => `/api/makeup/${v.id}`, () => ({ done: true }));
+  const qc = useQueryClient();
+  const plans = makeUp.data?.plans ?? [];
+  if (!plans.length) return null;
+  return (
+    <section aria-label="Time to make up" className="flex flex-col gap-2 rounded-field border border-line bg-surface-2 px-4 py-3">
+      <span className="text-sm font-semibold">Time to make up · {duration((makeUp.data?.owedMinutes ?? 0) * MINUTE)}</span>
+      {plans.map((p) => (
+        <div key={p.id} className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="min-w-0 flex-1">
+            {duration(p.minutes * MINUTE)} from {new Date(p.createdAt).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}, planned {WHEN_LABEL[p.due].toLowerCase()}
+            {p.reason ? ` · ${p.reason}` : ''}
+          </span>
+          <Button size="sm" variant="done" onClick={() => done.mutate({ id: p.id }, { onSuccess: () => void qc.invalidateQueries({ queryKey: ['makeup'] }) })}>
+            <Check size={14} aria-hidden="true" /> Made up
+          </Button>
+        </div>
+      ))}
+      <span className="text-xs text-text-3">Overall balance: {signedMinutes(makeUp.data?.runningBalanceMinutes ?? 0)}</span>
+    </section>
   );
 }
 

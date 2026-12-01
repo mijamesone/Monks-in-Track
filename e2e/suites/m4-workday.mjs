@@ -46,11 +46,20 @@ export default async function ({ page, api, base, step, shot, hm }) {
   });
 
   await step('blocker, then the morning message reflects focus and blocker', async () => {
-    await dlg.getByLabel('Blocker').fill('Waiting for client copy');
+    // Buttons: Fever with a level, plus your own blocker (kept as a button for next time).
+    await dlg.getByRole('button', { name: 'Fever', exact: true }).click();
+    await dlg.getByRole('group', { name: 'How bad is the fever?' }).getByRole('button', { name: 'Mild' }).click();
+    await dlg.getByRole('button', { name: 'Add your own' }).click();
+    await dlg.getByLabel('Your own blocker').fill('Waiting for client copy');
+    await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+    await dlg.getByText('Blocker: Mild fever, Waiting for client copy').waitFor({ timeout: 5000 });
+    await shot('m4-blocker');
     await dlg.getByRole('button', { name: 'Save and write message' }).click();
     const box = dlg.getByLabel('Morning message');
     await box.waitFor({ timeout: 5000 });
-    await page.waitForFunction(() => (document.querySelector('#report-text')?.value ?? '').includes('Blocker: Waiting for client copy'), null, { timeout: 5000 });
+    await page.waitForFunction(() => (document.querySelector('#report-text')?.value ?? '').includes('Blocker: Mild fever, Waiting for client copy'), null, { timeout: 5000 });
+    const presets = (await api('/api/catalog')).settings.blockerPresets.map((p) => p.label);
+    if (!presets.includes('Waiting for client copy')) throw new Error('own blocker was not kept as a button: ' + presets.join(', '));
     const text = await box.inputValue();
     if (!text.startsWith('Started my day')) throw new Error('first line: ' + text.split('\n')[0]);
     const thisWeek = await api('/api/plan/this_week');
@@ -102,8 +111,11 @@ export default async function ({ page, api, base, step, shot, hm }) {
   await step('the review shows completed and in-progress work with the blocker prefilled', async () => {
     await end.getByRole('region', { name: 'Completed today' }).getByText(focus[0].name).waitFor({ timeout: 5000 });
     await end.getByRole('region', { name: 'Still in progress' }).getByText(focus[1].name).waitFor();
-    if ((await end.getByLabel('Blocker').inputValue()) !== 'Waiting for client copy') throw new Error('blocker not prefilled');
-    await end.getByLabel('Blocker').fill('None');
+    // Prefilled from this morning, then cleared with None.
+    await end.getByText('Blocker: Mild fever, Waiting for client copy').waitFor({ timeout: 5000 });
+    if ((await end.getByRole('button', { name: 'Fever', exact: true }).getAttribute('aria-pressed')) !== 'true') throw new Error('blocker not prefilled');
+    await end.getByRole('button', { name: 'None', exact: true }).click();
+    await end.getByText('Blocker: None').waitFor();
     await shot('m4-end-review');
     await end.getByRole('button', { name: 'Next' }).click();
   });

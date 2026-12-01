@@ -18,7 +18,7 @@ export default async function ({ page, api, base, step, shot }) {
     await box.fill('Instagram carousel 1h 30m');
     await box.press('Enter');
     await page.getByRole('button', { name: 'Instagram carousel', exact: true }).waitFor({ timeout: 5000 });
-    const est = await page.getByLabel('Estimate for Instagram carousel').inputValue();
+    const est = (await page.getByRole('button', { name: 'Estimate for Instagram carousel' }).textContent())?.trim();
     if (est !== '1h 30m') throw new Error('estimate was ' + est);
   });
 

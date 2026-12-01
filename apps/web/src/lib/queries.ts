@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { api, post, type ApiError } from './api.ts';
 import { announce } from './toast.ts';
-import type { Catalog, Entry, ProjectSummary, ReportType, SavedReport, Task, TimerState, WorkdayReview, WorkdaySummary } from './types.ts';
+import type { Catalog, Entry, MakeUpPlan, ProjectSummary, ReportType, SavedReport, Task, TimerState, WorkdayReview, WorkdaySummary } from './types.ts';
 
 export const keys = {
   catalog: ['catalog'] as const,
@@ -158,6 +158,10 @@ export interface Revision {
   taskId: string | null;
   timeMs: number;
 }
+
+/** Time you said you would make up and have not ticked off. */
+export const useMakeUp = () =>
+  useQuery({ queryKey: ['makeup'] as const, queryFn: () => api<{ plans: MakeUpPlan[]; owedMinutes: number; runningBalanceMinutes: number }>('/api/makeup') });
 
 export const useProject = (id: string) => useQuery({ queryKey: ['projects', 'detail', id], queryFn: () => api<ProjectDetail>(`/api/projects/${id}`) });
 export const useProjectTasks = (id: string) =>

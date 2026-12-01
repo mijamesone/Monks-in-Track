@@ -1,12 +1,12 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { Check, Play } from 'lucide-react';
+import { Check, Pause, Play } from 'lucide-react';
 import { useMemo } from 'react';
 import { Button, Card, Chip, CompanyDot, EmptyState, Label, StatusChip, companyColor } from '../components/ui.tsx';
 import { useStartTimer } from '../lib/actions.ts';
 import { useCompany } from '../lib/company.tsx';
 import { clock, duration, greeting, longDate, signedMinutes, timeOfDay, MINUTE } from '../lib/format.ts';
 import { useAction, useCatalog, useNow, useProjects, useReports, useTimer, useToday, useWorkday } from '../lib/queries.ts';
-import { CheckInEditor, useWorkdayFlows } from '../components/WorkdayFlows.tsx';
+import { CheckInEditor, CheckInWarning, MakeUpReminder, useWorkdayFlows } from '../components/WorkdayFlows.tsx';
 import {
   AlertsCard,
   ComingCard,
@@ -71,6 +71,7 @@ function BeforeWork({ carryOver }: { carryOver: Task[] }) {
           Start Workday
         </Button>
       </Card>
+      <MakeUpReminder />
       <BeforeCards carryOver={carryOver} />
     </>
   );
@@ -107,6 +108,11 @@ function DuringWork({ now }: { now: number }) {
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      {wd && (wd.workday.checkInAt > now || (wd.firstEntryAt !== null && wd.firstEntryAt < wd.workday.checkInAt)) && (
+        <div className="lg:col-span-12">
+          <CheckInWarning summary={wd} />
+        </div>
+      )}
       <div className="lg:col-span-8">
         <ActiveTimer now={now} />
       </div>
@@ -144,6 +150,7 @@ function DuringWork({ now }: { now: number }) {
         </div>
       </div>
       <div className="flex flex-col gap-6 lg:col-span-4">
+        <MakeUpReminder />
         <ProductivityCard data={dash.data} />
         <AlertsCard data={dash.data} morningCopied={morning.isSuccess ? !!morningCopied : null} workdayOpen />
         <CompletedTodayCard data={dash.data} />
@@ -158,7 +165,60 @@ function ActiveTimer({ now }: { now: number }) {
   const timer = useTimer();
   const catalog = useCatalog();
   const stop = useAction<Record<string, never>, unknown>('/api/timer/stop');
+  const complete = useAction<{ id: string }, unknown>((b) => `/api/tasks/${b.id}/complete`);
+  const { start } = useStartTimer();
   const t = timer.data;
+  const companies = catalog.data?.companies ?? [];
+
+  if (t?.break) {
+    const end = t.breakPlannedEnd;
+    return (
+      <Card className="flex h-full flex-col justify-center gap-2 p-7" label="Active timer">
+        <Label>{t.break.kind === 'lunch' ? 'On lunch' : 'On a break'}</Label>
+        <span className="num font-head text-[40px] leading-none font-extrabold">{clock(now - t.break.startedAt)}</span>
+        <span className="text-sm text-text-2">
+          {t.break.note ? `${t.break.note} · ` : ''}
+          {end ? (now < end ? `ends at ${timeOfDay(end)}` : `${duration(now - end)} over`) : ''}
+        </span>
+      </Card>
+    );
+  }
+
+  // Paused: the last work ended in this workday and nothing runs now.
+  if (!t?.running && t?.paused && t.lastStopped && t.lastStoppedContext) {
+    const last = t.lastStopped;
+    const ctx = t.lastStoppedContext;
+    const ci = companies.findIndex((c) => c.id === ctx.companyId);
+    const total = ctx.todayPriorMs + ((last.endedAt ?? now) - last.startedAt);
+    return (
+      <Card className="flex flex-col gap-4 p-7" label="Active timer">
+        <div className="flex flex-wrap items-center gap-2">
+          <Chip>
+            <CompanyDot color={companyColor(companies[ci], Math.max(0, ci))} size={8} />
+            {companies[ci]?.name ?? 'Company'}
+          </Chip>
+          <span className="rounded-full bg-amber px-2.5 py-0.5 text-xs font-semibold text-on-fill">Paused at {last.endedAt ? timeOfDay(last.endedAt) : ''}</span>
+        </div>
+        <div>
+          <div className="font-head text-xl font-bold">{ctx.taskName ?? ctx.projectName}</div>
+          {ctx.taskName && <div className="text-sm text-text-2">{ctx.projectName}</div>}
+        </div>
+        <div className="num font-head text-[56px] leading-none font-extrabold tracking-[-0.03em] text-text-2">{clock(total)}</div>
+        <span className="-mt-2 text-[13px] text-text-2">today on this {ctx.taskName ? 'task' : 'project'}; Resume carries on from here</span>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" onClick={() => start({ projectId: last.projectId, taskId: last.taskId, kind: last.kind as 'work', revisionRoundId: last.revisionRoundId })}>
+            <Play size={15} aria-hidden="true" /> Resume
+          </Button>
+          {last.taskId && (
+            <Button variant="done" onClick={() => complete.mutate({ id: last.taskId! })}>
+              <Check size={15} aria-hidden="true" /> Done
+            </Button>
+          )}
+        </div>
+      </Card>
+    );
+  }
+
   if (!t?.running || !t.runningContext) {
     return (
       <Card className="flex h-full flex-col justify-center gap-2 p-7">
@@ -169,9 +229,9 @@ function ActiveTimer({ now }: { now: number }) {
     );
   }
   const ctx = t.runningContext;
-  const companies = catalog.data?.companies ?? [];
   const ci = companies.findIndex((c) => c.id === ctx.companyId);
   const elapsed = now - t.running.startedAt;
+  const today = ctx.todayPriorMs + elapsed;
   const est = ctx.estimateMinutes ? ctx.estimateMinutes * MINUTE : null;
   const used = ctx.priorMs + elapsed;
   const pct = est ? Math.min(100, (used / est) * 100) : null;
@@ -191,9 +251,10 @@ function ActiveTimer({ now }: { now: number }) {
         <div className="font-head text-xl font-bold">{ctx.taskName ?? ctx.projectName}</div>
         {ctx.taskName && <div className="text-sm text-text-2">{ctx.projectName}</div>}
       </div>
-      <motion.div key={Math.floor(elapsed / 60000)} initial={{ opacity: 0.7 }} animate={{ opacity: 1 }} className="num font-head text-[56px] leading-none font-extrabold tracking-[-0.03em]">
-        {clock(elapsed)}
+      <motion.div key={Math.floor(today / 60000)} initial={{ opacity: 0.7 }} animate={{ opacity: 1 }} className="num font-head text-[56px] leading-none font-extrabold tracking-[-0.03em]" title="Today on this task">
+        {clock(today)}
       </motion.div>
+      {ctx.todayPriorMs > 0 && <span className="num -mt-2 text-[13px] text-text-2">today on this {ctx.taskName ? 'task' : 'project'} · this session {clock(elapsed)}</span>}
       {pct !== null && est !== null && (
         <>
           <div className="h-2 rounded-full bg-bar" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Estimate used">
@@ -207,8 +268,13 @@ function ActiveTimer({ now }: { now: number }) {
       )}
       <div className="flex flex-wrap gap-2">
         <Button variant="primary" onClick={() => stop.mutate({})}>
-          Pause
+          <Pause size={15} aria-hidden="true" /> Pause
         </Button>
+        {t.running.taskId && (
+          <Button variant="done" onClick={() => complete.mutate({ id: t.running!.taskId! })}>
+            <Check size={15} aria-hidden="true" /> Done
+          </Button>
+        )}
       </div>
     </Card>
   );
@@ -292,6 +358,7 @@ function AfterWork({ summary }: { summary: WorkdaySummary }) {
   );
   return (
     <>
+      <MakeUpReminder />
       <Card className="flex flex-col gap-5 p-7">
         <Label>
           Day complete · {timeOfDay(s.workday.checkInAt)} to {s.workday.checkOutAt ? timeOfDay(s.workday.checkOutAt) : '–'}

@@ -15,6 +15,12 @@ export interface ComposerParams {
   focusTaskIds?: string[];
   /** Evening: planned check-out time for the overtime note. */
   at?: number;
+  /** Evening: changes you made to the review lists. */
+  includeTaskIds?: string[];
+  excludeTaskIds?: string[];
+  excludeProjectIds?: string[];
+  /** Evening: leaving early and making it up. */
+  makeUp?: { minutes: number; when: 'tonight' | 'tomorrow' | 'later'; reason?: string | null } | null;
 }
 
 /**

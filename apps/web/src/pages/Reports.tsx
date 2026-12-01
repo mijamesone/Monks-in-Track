@@ -12,6 +12,8 @@ const TYPE_LABEL: Record<ReportType, string> = {
   evening: 'Evening',
   lunch_start: 'Lunch start',
   lunch_end: 'Back from lunch',
+  break_start: 'Break',
+  break_end: 'Back from break',
 };
 
 function dayLabel(ts: number) {
