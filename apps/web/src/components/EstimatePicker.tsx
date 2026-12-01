@@ -44,7 +44,7 @@ export function EstimateInput({
   const minutes = parseMinutes(value);
   const invalid = minutes === undefined;
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex w-full max-w-[360px] flex-col gap-2">
       <div className="flex items-center gap-1.5">
         <button type="button" aria-label="15 minutes less" onClick={() => onChange(step(value, -1))} disabled={!value} className="inline-flex size-10 shrink-0 items-center justify-center rounded-field border border-line text-text-2 hover:bg-surface-2 disabled:opacity-40">
           <Minus size={15} aria-hidden="true" />

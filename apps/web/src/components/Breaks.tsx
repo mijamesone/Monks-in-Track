@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Coffee, Copy, Utensils } from 'lucide-react';
-import { BREAK_MESSAGES, breakMessage, DEFAULT_BREAK_REASONS } from '@monkstracker/core';
+import { Check, Coffee, Copy, Pencil, Utensils, X } from 'lucide-react';
+import { BREAK_MESSAGES, breakMessage, DEFAULT_BREAK_REASONS, humanMinutes } from '@monkstracker/core';
 import { post } from '../lib/api.ts';
 import { minutesText } from './fields.tsx';
-import { useAction, useCatalog, useTimer } from '../lib/queries.ts';
+import { useAction, useCatalog, useMutate, useTimer } from '../lib/queries.ts';
 import { Dialog } from './Dialog.tsx';
 import { Button } from './ui.tsx';
 
@@ -58,6 +58,13 @@ export function BreakDialog({ open, onClose }: { open: boolean; onClose: () => v
   const [customMin, setCustomMin] = useState('');
   const [reason, setReason] = useState<number | 'own'>(0);
   const [own, setOwn] = useState('');
+  const [saveOwn, setSaveOwn] = useState(true);
+  const [editing, setEditing] = useState<number | null>(null);
+  const [editText, setEditText] = useState('');
+  const saveSettings = useMutate<{ breakReasons: string[] }>('PATCH', () => '/api/settings');
+  const setReasons = (next: string[]) => saveSettings.mutate({ breakReasons: next.map((r) => r.trim()).filter(Boolean) });
+  /** Your own message, saved so the length adapts next time: "back in 15 mins" → "back in {time}". */
+  const asTemplate = (msg: string) => msg.split(humanMinutes(minutes)).join('{time}');
   const [message, setMessage] = useState('');
   const [breakId, setBreakId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -79,6 +86,7 @@ export function BreakDialog({ open, onClose }: { open: boolean; onClose: () => v
   const begin = async (k: 'lunch' | 'break', copy: boolean) => {
     const msg = k === 'lunch' ? BREAK_MESSAGES.lunchStart : text;
     const r = await start.mutateAsync({ kind: k, minutes: k === 'lunch' ? lunchMinutes : minutes, reason: k === 'break' ? msg || null : null });
+    if (k === 'break' && reason === 'own' && saveOwn && msg && !reasons.includes(asTemplate(msg))) setReasons([...reasons, asTemplate(msg)]);
     setKind(k);
     setMessage(msg);
     setBreakId(r.entry.id);
@@ -91,7 +99,8 @@ export function BreakDialog({ open, onClose }: { open: boolean; onClose: () => v
   };
 
   return (
-    <Dialog open={open} onClose={close} title={step === 'started' ? (kind === 'lunch' ? 'Enjoy your lunch' : 'Enjoy your break') : 'Take a break'} width={520}>
+    // Clicking outside keeps your choices (reopen continues); after the break has started it resets for next time.
+    <Dialog open={open} onClose={step === 'started' ? close : onClose} title={step === 'started' ? (kind === 'lunch' ? 'Enjoy your lunch' : 'Enjoy your break') : 'Take a break'} width={520}>
       {step === 'choose' && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <button type="button" onClick={() => void begin('lunch', false)} disabled={start.isPending || timer.data?.lunchTaken} className="flex flex-col items-start gap-1.5 rounded-card border border-line p-4 text-left hover:border-accent disabled:opacity-50">
@@ -147,12 +156,52 @@ export function BreakDialog({ open, onClose }: { open: boolean; onClose: () => v
           <span className="text-sm font-semibold">Message for the office ({minutesText(minutes)} break)</span>
           <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
             <legend className="sr-only">Message</legend>
-            {reasons.map((r, i) => (
-              <label key={r} className="flex cursor-pointer items-center gap-3 rounded-field border border-line px-3 py-2.5 text-sm has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
-                <input type="radio" name="reason" checked={reason === i} onChange={() => setReason(i)} className="size-4 accent-[var(--mt-accent)]" />
-                {breakMessage(r, minutes)}
-              </label>
-            ))}
+            {reasons.map((r, i) =>
+              editing === i ? (
+                <div key={`${i}-${r}`} className="flex items-center gap-2 rounded-field border border-accent px-3 py-2">
+                  <input
+                    autoFocus
+                    value={editText}
+                    onChange={(e) => setEditText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') (e.preventDefault(), setReasons(reasons.map((x, j) => (j === i ? editText : x))), setEditing(null));
+                      if (e.key === 'Escape') setEditing(null);
+                    }}
+                    aria-label="Edit message"
+                    className="mt-themed min-h-8 min-w-0 flex-1 rounded-field border border-line bg-surface px-2 text-sm focus:border-accent"
+                  />
+                  <Button size="sm" variant="primary" aria-label="Save message" onClick={() => (setReasons(reasons.map((x, j) => (j === i ? editText : x))), setEditing(null))}>
+                    <Check size={14} aria-hidden="true" />
+                  </Button>
+                  <Button size="sm" aria-label="Cancel editing" onClick={() => setEditing(null)}>
+                    <X size={14} aria-hidden="true" />
+                  </Button>
+                </div>
+              ) : (
+                <div key={`${i}-${r}`} className="group flex items-center gap-1 rounded-field border border-line pr-1.5 has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
+                  <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 px-3 py-2.5 text-sm">
+                    <input type="radio" name="reason" checked={reason === i} onChange={() => setReason(i)} className="size-4 accent-[var(--mt-accent)]" />
+                    {breakMessage(r, minutes)}
+                  </label>
+                  <button type="button" aria-label={`Edit “${breakMessage(r, minutes)}”`} title="Edit (saved for next time)" onClick={() => (setEditing(i), setEditText(r))} className="rounded-field p-1.5 text-text-3 hover:bg-surface-2 hover:text-text">
+                    <Pencil size={14} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Remove “${breakMessage(r, minutes)}”`}
+                    title="Remove"
+                    onClick={() => {
+                      setReasons(reasons.filter((_, j) => j !== i));
+                      if (reason === i) setReason(0);
+                    }}
+                    className="rounded-field p-1.5 text-text-3 hover:bg-danger-soft hover:text-danger"
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                </div>
+              ),
+            )}
+            {editing !== null && <span className="text-xs text-text-3">Write {'{time}'} where the break length should go.</span>}
             <label className="flex cursor-pointer items-start gap-3 rounded-field border border-line px-3 py-2.5 text-sm has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
               <input type="radio" name="reason" checked={reason === 'own'} onChange={() => setReason('own')} className="mt-1 size-4 accent-[var(--mt-accent)]" />
               <span className="flex flex-1 flex-col gap-2">
@@ -167,6 +216,12 @@ export function BreakDialog({ open, onClose }: { open: boolean; onClose: () => v
                     placeholder={`e.g. Stepping out for ${minutesText(minutes)}, back soon`}
                     className="mt-themed w-full rounded-field border border-line bg-surface px-3 py-2 text-sm focus:border-accent"
                   />
+                )}
+                {reason === 'own' && (
+                  <span className="flex items-center gap-2 text-[13px] text-text-2">
+                    <input type="checkbox" checked={saveOwn} onChange={(e) => setSaveOwn(e.target.checked)} aria-label="Save as a ready-made message" className="size-4 accent-[var(--mt-accent)]" />
+                    Save as a ready-made message for next time
+                  </span>
                 )}
               </span>
             </label>

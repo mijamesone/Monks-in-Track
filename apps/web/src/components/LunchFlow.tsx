@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Bell } from 'lucide-react';
 import { post } from '../lib/api.ts';
-import { timeOfDay } from '../lib/format.ts';
+import { formatHHMM, timeOfDay } from '../lib/format.ts';
 import { useAction, useCatalog, useNow, useTimer, useWorkday } from '../lib/queries.ts';
 import { alarm, askNotificationPermission, chime, notify } from '../lib/sound.ts';
 import { Dialog } from './Dialog.tsx';
@@ -80,7 +80,7 @@ export function LunchFlow() {
     fn();
   };
   useEffect(() => {
-    if (showHeadsUp) once(`heads-${dayKey(now)}`, () => (chime(), notify('Lunch in 10 minutes', `Lunch at ${s?.lunchSecondReminder}.`)));
+    if (showHeadsUp) once(`heads-${dayKey(now)}`, () => (chime(), notify('Lunch in 10 minutes', `Lunch at ${s ? formatHHMM(s.lunchSecondReminder) : ""}.`)));
     if (showPrompt) once(`prompt-${dayKey(now)}`, () => (chime(), notify('Time for lunch', 'Take your lunch break in MonksTracker.')));
   }, [showHeadsUp, showPrompt]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -141,7 +141,7 @@ export function LunchFlow() {
               </span>
               <div>
                 <div className="font-head font-bold">Lunch in 10 minutes</div>
-                <div className="text-sm text-text-2">Wrap up what you are on. Lunch at {s?.lunchSecondReminder}.</div>
+                <div className="text-sm text-text-2">Wrap up what you are on. Lunch at {s ? formatHHMM(s.lunchSecondReminder) : ""}.</div>
               </div>
             </div>
             <div className="flex justify-end gap-2">

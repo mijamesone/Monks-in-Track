@@ -5,10 +5,11 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { Dialog } from '../components/Dialog.tsx';
 import { Field, Select, TextInput, TimeInput, parseClock } from '../components/fields.tsx';
+import { readDraft, writeDraft } from '../lib/drafts.ts';
 import { Button, Card, Chip, CompanyDot, EmptyState, companyColor } from '../components/ui.tsx';
 import { api } from '../lib/api.ts';
 import { useCompany } from '../lib/company.tsx';
-import { duration, timeOfDay } from '../lib/format.ts';
+import { duration, timeOfDay, formatHHMM } from '../lib/format.ts';
 import { useCatalog, useMutate, useNow, useProjectTasks, useProjects, useRevisions, useTimer } from '../lib/queries.ts';
 import type { EntryKind, EntryWithContext } from '../lib/types.ts';
 
@@ -321,7 +322,7 @@ function TimeField({ label, value, onCommit }: { label: string; value: string; o
     <input
       type="text"
       inputMode="numeric"
-      maxLength={5}
+      maxLength={8}
       aria-label={label}
       aria-invalid={bad || undefined}
       value={v}
@@ -329,14 +330,14 @@ function TimeField({ label, value, onCommit }: { label: string; value: string; o
       onBlur={() => {
         const n = parseClock(v);
         if (!n) return setV(value);
-        setV(n);
-        if (n !== value) onCommit(n);
+        setV(formatHHMM(n));
+        if (n !== parseClock(value)) onCommit(n);
       }}
       onKeyDown={(e) => {
         if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
         if (e.key === 'Escape') setV(value);
       }}
-      className={`num w-[70px] rounded-[8px] border bg-transparent px-1.5 py-1 text-sm ${bad ? 'border-danger' : 'border-transparent hover:border-line focus:border-accent'}`}
+      className={`num w-[88px] rounded-[8px] border bg-transparent px-1.5 py-1 text-sm ${bad ? 'border-danger' : 'border-transparent hover:border-line focus:border-accent'}`}
     />
   );
 }
@@ -346,10 +347,18 @@ function EntryDialog({ entry, onClose }: { entry: EntryWithContext | 'new' | nul
   const isNew = entry === 'new';
   const e = isNew || entry === null ? null : entry;
   const projects = useProjects();
-  const [form, setForm] = useState({ projectId: '', taskId: '', kind: 'work' as EntryKind, roundId: '', date: dateInput(Date.now()), start: '', end: '', note: '' });
+  // A new entry is kept as a draft until you save it or press Cancel; editing an existing entry is not.
+  const [form, setFormState] = useState({ projectId: '', taskId: '', kind: 'work' as EntryKind, roundId: '', date: dateInput(Date.now()), start: '', end: '', note: '' });
+  const setForm = (f: typeof form) => {
+    setFormState(f);
+    if (isNew) writeDraft('entry.new', JSON.stringify(f));
+  };
   useEffect(() => {
     if (e) setForm({ projectId: e.projectId ?? '', taskId: e.taskId ?? '', kind: e.kind, roundId: e.revisionRoundId ?? '', date: dateInput(e.startedAt), start: hhmm(e.startedAt), end: e.endedAt ? hhmm(e.endedAt) : '', note: e.note ?? '' });
-    else if (isNew) setForm({ projectId: '', taskId: '', kind: 'work', roundId: '', date: dateInput(Date.now()), start: '', end: '', note: '' });
+    else if (isNew) {
+      const kept = readDraft('entry.new');
+      setFormState(kept ? (JSON.parse(kept) as typeof form) : { projectId: '', taskId: '', kind: 'work', roundId: '', date: dateInput(Date.now()), start: '', end: '', note: '' });
+    }
   }, [entry]); // eslint-disable-line react-hooks/exhaustive-deps
   const tasks = useProjectTasks(form.projectId);
   const rounds = useRevisions(form.kind === 'revision' ? form.projectId : '');
@@ -379,6 +388,7 @@ function EntryDialog({ entry, onClose }: { entry: EntryWithContext | 'new' | nul
     };
     if (isNew) await create.mutateAsync(body);
     else await save.mutateAsync(body);
+    if (isNew) writeDraft('entry.new', '');
     onClose();
   };
   const error = create.error ?? save.error;
@@ -451,7 +461,7 @@ function EntryDialog({ entry, onClose }: { entry: EntryWithContext | 'new' | nul
         </Field>
         {error && <p className="m-0 text-sm text-danger">{error.message}</p>}
         <div className="flex justify-end gap-2">
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={() => (isNew && writeDraft('entry.new', ''), onClose())}>Cancel</Button>
           <Button type="submit" variant="primary" disabled={!valid || create.isPending || save.isPending}>
             {isNew ? 'Add time' : 'Save'}
           </Button>

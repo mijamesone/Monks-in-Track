@@ -107,6 +107,7 @@ export function buildMorningReport(ctx: Ctx, opts: ReportOptions = {}): { workda
     blocker: opts.blocker ?? wd.morningBlocker ?? 'None',
     includeFocusLine: c.settings.report.includeFocusLine,
     mergeGroups: opts.mergeGroups ?? c.settings.report.mergeGroups,
+    style: c.settings.report.style ?? 'discord',
   });
   return { workdayId, text, projectIds: projects.map((p) => p.id) };
 }
@@ -163,6 +164,7 @@ export function buildEveningReport(ctx: Ctx, opts: ReportOptions = {}) {
     blocker: opts.blocker ?? wd.eveningBlocker ?? wd.morningBlocker ?? 'None',
     headerNote: note,
     mergeGroups: opts.mergeGroups ?? c.settings.report.mergeGroups,
+    style: c.settings.report.style ?? 'discord',
     revisions,
   });
   return { workdayId, text, note, balanceMinutes: balance, projectIds: projects.map((p) => p.id) };

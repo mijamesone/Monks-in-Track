@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useCompany } from '../lib/company.tsx';
 import { useCatalog, useMutate, useProjects } from '../lib/queries.ts';
+import { useDraftState } from '../lib/drafts.ts';
 import type { Bucket } from '../lib/types.ts';
 import { Dialog } from './Dialog.tsx';
 import { Field, Select, TextArea } from './fields.tsx';
@@ -14,8 +15,9 @@ type Result = { status: 'created'; tasks: { id: string; name: string }[]; existi
  */
 export function QuickAdd() {
   const [open, setOpen] = useState(false);
-  const [text, setText] = useState('');
-  const [projectId, setProjectId] = useState('');
+  // Kept as a draft until added, so an accidental click outside loses nothing.
+  const [text, setText] = useDraftState('quick-add.text', '');
+  const [projectId, setProjectId] = useDraftState('quick-add.project', '');
   const [bucket, setBucket] = useState<Bucket>('today');
   const [result, setResult] = useState<Result | null>(null);
   const { companyId } = useCompany();

@@ -5,6 +5,7 @@ import { patch, post } from '../lib/api.ts';
 import { timeOfDay } from '../lib/format.ts';
 import { useCatalog, useProjects } from '../lib/queries.ts';
 import type { GeneratedReport, SavedReport } from '../lib/types.ts';
+import { DiscordPreview } from './DiscordPreview.tsx';
 import { Select } from './fields.tsx';
 import { Button, Chip } from './ui.tsx';
 
@@ -52,6 +53,7 @@ export function ReportComposer({ params, onCopied }: { params: ComposerParams; o
   const byId = new Map((projects.data ?? []).map((p) => [p.id, p]));
   const inMessage = (gen.data?.projectIds ?? []).map((id) => byId.get(id)).filter((p) => !!p);
   const hasGroups = (catalog.data?.reportGroups.length ?? 0) > 0;
+  const discord = ((catalog.data?.settings.report as { style?: string } | undefined)?.style ?? 'discord') === 'discord';
   const mergeOn = merge ?? ((catalog.data?.settings.report as { mergeGroups?: boolean } | undefined)?.mergeGroups ?? true);
 
   const setStatus = async (projectId: string, statusId: string) => {
@@ -146,6 +148,15 @@ export function ReportComposer({ params, onCopied }: { params: ComposerParams; o
         />
         {edited !== null && <span className="text-xs text-text-3">Your edits are kept. Changes you make above no longer update the text until you go back to generated.</span>}
       </div>
+
+      {discord && text.trim() && (
+        <details open className="group flex flex-col gap-1.5">
+          <summary className="cursor-pointer text-[13px] font-medium text-text-2 select-none">How it looks in Discord</summary>
+          <div className="pt-1.5">
+            <DiscordPreview text={text} />
+          </div>
+        </details>
+      )}
 
       {(error || gen.error) && <p className="m-0 text-sm text-danger">{error ?? gen.error?.message}</p>}
 

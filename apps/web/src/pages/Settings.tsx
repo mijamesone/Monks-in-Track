@@ -2,17 +2,19 @@ import { useState } from 'react';
 import { Field, Select, TextInput, TimeInput, parseClock } from '../components/fields.tsx';
 import { Button, Card, CompanyDot, EmptyState, Label, StatusChip, companyColor } from '../components/ui.tsx';
 import { useCatalog, useMutate, useProjects } from '../lib/queries.ts';
-import { Backups, Security } from '../components/SettingsSystem.tsx';
+import { Backups, ResetData, Security } from '../components/SettingsSystem.tsx';
+import { SettingsMessages } from '../components/SettingsMessages.tsx';
 import type { Company, Status } from '../lib/types.ts';
 
-type Section = 'companies' | 'statuses' | 'groups' | 'huly' | 'theme' | 'backups' | 'security';
+type Section = 'companies' | 'statuses' | 'messages' | 'groups' | 'huly' | 'theme' | 'backups' | 'security';
 const SECTIONS: { id: Section; label: string }[] = [
   { id: 'companies', label: 'Companies' },
   { id: 'statuses', label: 'Statuses and report wording' },
+  { id: 'messages', label: 'Messages (style, breaks, blockers)' },
   { id: 'groups', label: 'Report groups' },
   { id: 'huly', label: 'Huly codes' },
-  { id: 'theme', label: 'Theme' },
-  { id: 'backups', label: 'Backups' },
+  { id: 'theme', label: 'Theme and clock' },
+  { id: 'backups', label: 'Backups and reset' },
   { id: 'security', label: 'Security (PIN)' },
 ];
 
@@ -39,10 +41,16 @@ export function Settings() {
         <div className="min-w-0 flex-1">
           {section === 'companies' && <Companies />}
           {section === 'statuses' && <Statuses />}
+          {section === 'messages' && <SettingsMessages />}
           {section === 'groups' && <Groups />}
           {section === 'huly' && <HulyCodes />}
           {section === 'theme' && <Theme />}
-          {section === 'backups' && <Backups />}
+          {section === 'backups' && (
+            <div className="flex flex-col gap-5">
+              <Backups />
+              <ResetData />
+            </div>
+          )}
           {section === 'security' && <Security />}
         </div>
       </div>
@@ -110,7 +118,7 @@ function Statuses() {
     <Card className="flex flex-col gap-1 p-5">
       <div className="flex flex-col gap-1 pb-2">
         <Label>Statuses and how they read in Discord</Label>
-        <span className="text-sm text-text-2">A report line is: project, then emoji, then report text. Example: (MP) Mingle 🔃 In progress</span>
+        <span className="text-sm text-text-2">A report line is the project, then the report text and emoji. Discord style: (MP) Mingle `In progress 🔃` · plain style: (MP) Mingle 🔃 In progress (choose in Messages).</span>
       </div>
       <div className="grid grid-cols-[minmax(0,1.3fr)_70px_minmax(0,1.3fr)_128px_150px] gap-3 px-1 pb-1 text-xs font-semibold text-text-3">
         <span>Name</span>
@@ -315,6 +323,32 @@ function Theme() {
           </Field>
         </div>
       )}
+      <div className="flex flex-col gap-2 border-t border-divider pt-4">
+        <Label>Clock</Label>
+        <div role="radiogroup" aria-label="Clock" className="flex flex-wrap gap-2">
+          {(
+            [
+              ['12h', '12-hour (6:54 PM)'],
+              ['24h', '24-hour (18:54)'],
+            ] as const
+          ).map(([value, text]) => {
+            const on = (catalog.data?.settings.clock ?? '12h') === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => save.mutate({ clock: value })}
+                className={`min-h-10 rounded-field border px-4 text-sm font-semibold ${on ? 'border-accent bg-accent-soft text-accent-ink' : 'border-line text-text-2 hover:bg-surface-2'}`}
+              >
+                {text}
+              </button>
+            );
+          })}
+        </div>
+        <span className="text-xs text-text-3">Time fields accept either way of typing: 6:54 pm, 654p or 18:54.</span>
+      </div>
     </Card>
   );
 }

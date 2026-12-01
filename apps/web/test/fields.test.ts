@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { minutesText, parseClock, parseMinutes } from '../src/components/fields.tsx';
 
-describe('parseClock (24-hour time fields)', () => {
+describe('parseClock (time fields: 24-hour or 12-hour typing)', () => {
   it.each([
     ['9', '09:00'],
     ['930', '09:30'],
@@ -12,7 +12,18 @@ describe('parseClock (24-hour time fields)', () => {
     ['2359', '23:59'],
   ])('%s → %s', (input, out) => expect(parseClock(input)).toBe(out));
 
-  it.each(['24:00', '12:60', '9am', '', '12345', 'ab'])('rejects %s', (input) => expect(parseClock(input)).toBeNull());
+  it.each([
+    ['6:54 pm', '18:54'],
+    ['6:54PM', '18:54'],
+    ['654p', '18:54'],
+    ['9am', '09:00'],
+    ['9 a.m.', '09:00'],
+    ['12:00 AM', '00:00'],
+    ['12 pm', '12:00'],
+    ['12:30am', '00:30'],
+  ])('12-hour %s → %s', (input, out) => expect(parseClock(input)).toBe(out));
+
+  it.each(['24:00', '12:60', '13pm', '0am', '', '12345', 'ab'])('rejects %s', (input) => expect(parseClock(input)).toBeNull());
 });
 
 describe('parseMinutes (estimates)', () => {

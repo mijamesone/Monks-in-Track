@@ -15,7 +15,7 @@ describe('Start Workday wizard', () => {
     // Preview while choosing: DM Blog first because its task is first.
     const preview = (await h.send('POST', '/api/reports/generate', { type: 'morning', focusTaskIds: [b.id, a.id], blocker: 'Waiting for copy' })).body;
     expect(preview.text).toContain(`${HULY}BLOG_-653`);
-    expect(preview.text).toContain('Blocker: Waiting for copy');
+    expect(preview.text).toContain('**Blocker:** Waiting for copy');
     expect(preview.projectIds).toEqual(expect.arrayContaining([dm.id, mingle.id]));
 
     const today = (await h.send('POST', '/api/workday/focus', { focusTaskIds: [c.id, b.id] })).body;
@@ -71,10 +71,10 @@ describe('End Workday wizard', () => {
     await h.send('POST', '/api/workday/start', {});
     h.set(at(18, 18, 40));
     const preview = (await h.send('POST', '/api/reports/generate', { type: 'evening', at: at(18, 18, 30) })).body;
-    expect(preview.text.split('\n')[0]).toBe('Ending my day (Worked 30 mins extra today, will adjust on another office day.)');
+    expect(preview.text.split('\n')[0]).toBe('**Ending my day** (Worked 30 mins extra today, will adjust on another office day.)');
     expect(preview.balanceMinutes).toBe(30);
     const noNote = (await h.send('POST', '/api/reports/generate', { type: 'evening', at: at(18, 18, 30), includeNote: false })).body;
-    expect(noNote.text.split('\n')[0]).toBe('Ending my day');
+    expect(noNote.text.split('\n')[0]).toBe('**Ending my day**');
 
     expect((await h.send('POST', '/api/workday/end', { at: at(18, 18, 50) })).body.error.code).toBe('end_in_future');
     const ended = (await h.send('POST', '/api/workday/end', { at: at(18, 18, 30) })).body;

@@ -27,7 +27,7 @@ describe('editable lists', () => {
     await h.send('POST', '/api/quick-add', { text: HULY + 'BLOG_-653', planBucket: 'today' });
     await h.send('POST', '/api/workday/start', {});
     const r = (await h.send('POST', '/api/reports/generate', { type: 'morning' })).body;
-    expect(r.text).toContain('DM Blog ⏳ Working on it');
+    expect(r.text).toContain('> DM Blog `Working on it ⏳`');
     expect((await h.send('DELETE', `/api/statuses/${status('in_progress')}`)).body.error.code).toBe('status_in_use');
     expect((await h.send('PATCH', `/api/statuses/${status('done')}`, { isDone: false })).body.error.code).toBe('last_done_status');
     const custom = (await h.send('POST', '/api/statuses', { name: 'Waiting on client', emoji: '⌛' })).body;
@@ -53,9 +53,9 @@ describe('editable lists', () => {
     await h.send('DELETE', `/api/report-groups/${group}`);
     for (const key of ['BLOG_-653', 'DEV_B-48']) await h.send('POST', '/api/quick-add', { text: HULY + key, planBucket: 'today' });
     await h.send('POST', '/api/workday/start', {});
-    expect((await h.send('POST', '/api/reports/generate', { type: 'morning' })).body.text).toContain('DM Blog 🔃 In progress');
+    expect((await h.send('POST', '/api/reports/generate', { type: 'morning' })).body.text).toContain('> DM Blog `In progress 🔃`');
     await h.send('POST', '/api/report-groups', { label: 'DM & DevM Blog', projectIds: [dm.id, devm.id] });
-    expect((await h.send('POST', '/api/reports/generate', { type: 'morning' })).body.text).toContain('DM & DevM Blog 🔃 In progress');
+    expect((await h.send('POST', '/api/reports/generate', { type: 'morning' })).body.text).toContain('> DM & DevM Blog `In progress 🔃`');
   });
 
   it('leave: ranges, half days, yearly usage against allowances, and expected hours drop to zero', async () => {
@@ -102,7 +102,7 @@ describe('sample data', () => {
     expect(reports).toHaveLength(10);
     const firstEvening = reports.filter((r: any) => r.type === 'evening').at(-1);
     expect(firstEvening.finalText).toContain('DevM Blog');
-    expect(firstEvening.finalText.startsWith('Ending my day')).toBe(true);
+    expect(firstEvening.finalText.startsWith('**Ending my day**')).toBe(true);
     const running = h.db.prepare(`SELECT COUNT(*) AS n FROM time_entries WHERE ended_at IS NULL`).get() as { n: number };
     expect(running.n).toBe(0);
     const today = (await h.get('/api/plan/today')).body.map((t: any) => t.name);

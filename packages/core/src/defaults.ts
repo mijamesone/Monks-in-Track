@@ -63,7 +63,8 @@ export const DEFAULT_SETTINGS = {
   shortBreakEveryMinutes: 90,
   inTaskChimeMinutes: 0,
   pomodoro: { focus: 25, shortBreak: 5, longBreak: 15 },
-  report: { includeFocusLine: true, mergeGroups: true, revisionsSection: false },
+  /** style: 'discord' = bold headings, quoted projects, `status emoji`; 'plain' = the original plain text. */
+  report: { includeFocusLine: true, mergeGroups: true, revisionsSection: false, style: 'discord' as 'discord' | 'plain' },
   backup: { folder: null as string | null, keepDays: 30, time: '12:00' },
   /** Days per calendar year, entered by hand in Settings (decision R12). Missing = not tracked. */
   leaveAllowance: {} as Partial<Record<'sick' | 'annual' | 'alter' | 'earned', number>>,
@@ -82,6 +83,8 @@ export const DEFAULT_SETTINGS = {
     'Taking a break due to internet issue',
     'Stepping out for prayer, back in {time}',
   ] as string[],
+  /** How times are shown: '12h' (6:54 PM) or '24h' (18:54). */
+  clock: '12h' as '12h' | '24h',
   /** Lengths offered for a short break, in minutes. */
   breakLengths: [10, 15, 30, 60] as number[],
   /** Direction A, Clean Studio. 'auto' = light by day, dark from `darkFrom` (times are placeholders until decided). */

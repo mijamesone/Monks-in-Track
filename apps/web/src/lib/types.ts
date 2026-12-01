@@ -53,6 +53,7 @@ export interface Catalog {
     blockerPresets?: { label: string; levels: boolean }[];
     breakReasons?: string[];
     breakLengths?: number[];
+    clock?: '12h' | '24h';
   } & Record<string, unknown>;
 }
 

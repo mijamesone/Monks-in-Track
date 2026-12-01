@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useMemo, useState } from 'react';
 import { Dialog } from '../components/Dialog.tsx';
 import { EstimateInput } from '../components/EstimatePicker.tsx';
+import { clearDrafts, useDraftState } from '../lib/drafts.ts';
 import { Field, Select, TextInput, parseMinutes } from '../components/fields.tsx';
 import { Button, Card, Chip, CompanyDot, EmptyState, Label, StatusChip, companyColor } from '../components/ui.tsx';
 import { api } from '../lib/api.ts';
@@ -191,7 +192,9 @@ function NewProjectDialog({ open, onClose }: { open: boolean; onClose: () => voi
   const navigate = useNavigate();
   const companies = (catalog.data?.companies ?? []).filter((c) => c.archivedAt === null);
   const categories = (catalog.data?.categories ?? []).filter((c) => c.archivedAt === null);
-  const [form, setForm] = useState({ name: '', companyId: '', categoryId: '', typeId: '', reportName: '', hulyUrl: '', estimate: '' });
+  // Kept as a draft until you create the project or press Cancel.
+  const [form, setForm] = useDraftState('new-project.form', { name: '', companyId: '', categoryId: '', typeId: '', reportName: '', hulyUrl: '', estimate: '' });
+  const discard = () => (clearDrafts('new-project.'), setForm({ name: '', companyId: '', categoryId: '', typeId: '', reportName: '', hulyUrl: '', estimate: '' }), onClose());
   const create = useMutate<Record<string, unknown>>('POST', () => '/api/projects');
   const defaults = useMemo(
     () => ({
@@ -216,6 +219,7 @@ function NewProjectDialog({ open, onClose }: { open: boolean; onClose: () => voi
       ...(value.hulyUrl.trim() ? { hulyUrl: value.hulyUrl.trim() } : {}),
       ...(estimate !== null ? { estimateMinutes: estimate } : {}),
     })) as { id: string };
+    clearDrafts('new-project.');
     setForm({ name: '', companyId: '', categoryId: '', typeId: '', reportName: '', hulyUrl: '', estimate: '' });
     onClose();
     void navigate({ to: '/projects/$projectId', params: { projectId: created.id } });
@@ -271,7 +275,7 @@ function NewProjectDialog({ open, onClose }: { open: boolean; onClose: () => voi
         </Field>
         {create.error && <p className="m-0 text-sm text-danger">{create.error.message}</p>}
         <div className="flex justify-end gap-2">
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={discard}>Cancel</Button>
           <Button type="submit" variant="primary" disabled={!value.name.trim() || estimate === undefined || create.isPending}>
             Create project
           </Button>

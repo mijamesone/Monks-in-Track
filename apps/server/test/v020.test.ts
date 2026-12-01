@@ -84,7 +84,7 @@ describe('leaving early and making it up', () => {
     h.set(at(1, 16, 0)); // 7 h of a 9 h day
     const makeUp = { minutes: 120, when: 'tonight', reason: "Doctor's appointment" };
     const preview = (await h.send('POST', '/api/reports/generate', { type: 'evening', at: at(1, 16, 0), makeUp })).body.text;
-    expect(preview.split('\n')[0]).toBe("Ending my day (Leaving early due to doctor's appointment, will cover 2 hrs tonight.)");
+    expect(preview.split('\n')[0]).toBe("**Ending my day** (Leaving early due to doctor's appointment, will cover 2 hrs tonight.)");
 
     const ended = (await h.send('POST', '/api/workday/end', { makeUp })).body;
     expect(ended.note).toBe("Leaving early due to doctor's appointment, will cover 2 hrs tonight.");

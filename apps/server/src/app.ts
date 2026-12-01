@@ -22,7 +22,7 @@ import * as R from './services/reports.ts';
 import * as P from './services/plan.ts';
 import * as C from './services/catalog.ts';
 import { analytics } from './services/analytics.ts';
-import { backupNow, listBackups, restoreBackup } from './services/backup.ts';
+import { backupNow, listBackups, resetData, restoreBackup, suggestBackupFolders } from './services/backup.ts';
 
 const id = z.string().min(1);
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -343,6 +343,11 @@ export function createApp(ctx: Ctx, opts: AppOptions = {}) {
   });
   app.post('/api/backup', async (c) => c.json(await backupNow(ctx)));
   app.get('/api/backups', (c) => c.json(listBackups(ctx)));
+  app.get('/api/backups/suggest-folders', (c) => c.json(suggestBackupFolders()));
+  app.post('/api/reset', async (c) => {
+    const b = await body(c, z.object({ scope: z.enum(['work', 'everything']), confirm: z.string().max(20) }));
+    return c.json(await resetData(ctx, b.scope, b.confirm));
+  });
   app.post('/api/backups/restore', async (c) => c.json(await restoreBackup(ctx, (await body(c, z.object({ name: z.string().min(1).max(200) }))).name)));
 
   if (opts.webRoot) {

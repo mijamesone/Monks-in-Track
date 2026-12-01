@@ -24,10 +24,25 @@ export function signedMinutes(min: number): string {
   return `${min > 0 ? '+' : '−'}${duration(Math.abs(min) * MINUTE)}`;
 }
 
-/** 09:04 */
+let clockStyle: '12h' | '24h' = '12h';
+/** Set from Settings (Theme and clock). 12-hour is the default. */
+export function setClockStyle(style: '12h' | '24h' | undefined): void {
+  clockStyle = style === '24h' ? '24h' : '12h';
+}
+export const getClockStyle = () => clockStyle;
+
+/** "13:05" → "1:05 PM" (12-hour) or "13:05" (24-hour). */
+export function formatHHMM(hhmm: string): string {
+  if (clockStyle === '24h') return hhmm;
+  const [h, m] = hhmm.split(':').map(Number) as [number, number];
+  const suffix = h < 12 ? 'AM' : 'PM';
+  return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')} ${suffix}`;
+}
+
+/** 9:04 AM (or 09:04 with the 24-hour clock) */
 export function timeOfDay(ts: number): string {
   const d = new Date(ts);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return formatHHMM(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
 }
 
 export function greeting(now: number): string {

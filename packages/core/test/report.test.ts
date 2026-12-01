@@ -143,3 +143,46 @@ describe('morning report', () => {
     expect(text).toContain('DM Blog 🔃 In progress\nDevM Blog 🔃 In progress');
   });
 });
+
+describe('Discord formatting', () => {
+  it('bold headings, each project as a quote, status in code with the emoji after the word', () => {
+    const text = generateMorningReport({
+      categories,
+      statuses,
+      groups,
+      blocker: 'None',
+      style: 'discord',
+      projects: [
+        mingle('in_progress'),
+        { id: 'sch', reportName: '(MP) Schedula', categoryId: 'client', statusId: 'in_review', groupId: null, hulyUrl: null, taskLinks: [B + 'FREEL-580'] },
+        { id: 'fix', reportName: 'Fix DM Blog Images', categoryId: 'internal', statusId: 'todo', groupId: null, hulyUrl: null, taskLinks: [] },
+      ],
+    });
+    expect(text).toBe(
+      [
+        '**Started my day**',
+        '',
+        "**Today's Focus**",
+        '',
+        '**Client Work**',
+        '> (MP) Mingle `In progress 🔃`',
+        `> ${B}FREEL-548`,
+        '',
+        '> (MP) Schedula `In review 👀`',
+        `> ${B}FREEL-580`,
+        '',
+        '**Internal Work**',
+        '> Fix DM Blog Images',
+        '',
+        '**Blocker:** None',
+      ].join('\n'),
+    );
+  });
+
+  it('the evening header keeps the note outside the bold part', () => {
+    const text = generateEveningReport({ categories, statuses, groups, blocker: 'Mild fever', style: 'discord', headerNote: overtimeNote(30), projects: [mingle('done')] });
+    expect(text.split('\n')[0]).toBe('**Ending my day** (Worked 30 mins extra today, will adjust on another office day.)');
+    expect(text).toContain('> (MP) Mingle `Done ✅`');
+    expect(text.endsWith('**Blocker:** Mild fever')).toBe(true);
+  });
+});

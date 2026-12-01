@@ -11,6 +11,8 @@ import { Dialog } from './Dialog.tsx';
 import { EstimateInput } from './EstimatePicker.tsx';
 import { Field, Select, TextInput, TimeInput, minutesText, parseClock, parseMinutes } from './fields.tsx';
 import { BlockerPicker } from './BlockerPicker.tsx';
+import { DraftNotice } from './DraftNotice.tsx';
+import { clearDrafts, hasDrafts, useDraftState } from '../lib/drafts.ts';
 import { ReportComposer } from './ReportComposer.tsx';
 import { Button, Chip, CompanyDot, StatusChip, companyColor } from './ui.tsx';
 
@@ -138,7 +140,7 @@ export function CheckInEditor({ summary }: { summary: WorkdaySummary }) {
       <label htmlFor="check-in-time" className="text-text-2">
         Check-in time
       </label>
-      <TimeInput id="check-in-time" value={value} onChange={setValue} className="w-24" />
+      <TimeInput id="check-in-time" value={value} onChange={setValue} className="w-32" />
       <Button size="sm" variant="primary" onClick={() => void save()}>
         Save
       </Button>
@@ -198,14 +200,20 @@ function StartWorkdayWizard({ onClose }: { onClose: () => void }) {
   const week = usePlan('this_week');
   const backlog = usePlan('backlog');
   const meta = useTaskMeta();
-  const [step, setStep] = useState(0);
+  // What you choose is kept as a draft for today: closing by clicking outside keeps it.
+  const draft = `start.${new Date().toDateString()}.`;
+  const [restored, setRestored] = useState(() => hasDrafts(draft));
+  const k = (field: string) => draft + field;
+  const [step, setStep] = useDraftState(k('step'), 0);
   const [error, setError] = useState<string | null>(null);
   const started = useRef(false);
-  const [carry, setCarry] = useState<Task[] | null>(null);
-  const [ticked, setTicked] = useState<Set<string>>(new Set());
-  const [focus, setFocus] = useState<string[]>([]);
-  const [blocker, setBlocker] = useState('');
-  const [showBacklog, setShowBacklog] = useState(false);
+  const [carry, setCarry] = useDraftState<Task[] | null>(k('carry'), null);
+  const [tickedList, setTickedList] = useDraftState<string[]>(k('ticked'), []);
+  const ticked = useMemo(() => new Set(tickedList), [tickedList]);
+  const setTicked = (next: Set<string>) => setTickedList([...next]);
+  const [focus, setFocus] = useDraftState<string[]>(k('focus'), []);
+  const [blocker, setBlocker] = useDraftState(k('blocker'), '');
+  const [showBacklog, setShowBacklog] = useDraftState(k('showBacklog'), false);
   const [saving, setSaving] = useState(false);
 
   const summary = workday.data?.workday ?? null;
@@ -232,11 +240,11 @@ function StartWorkdayWizard({ onClose }: { onClose: () => void }) {
     setCarry(open);
     setTicked(new Set(open.map((t) => t.id)));
     if (running?.workday.morningBlocker) setBlocker(running.workday.morningBlocker);
-  }, [today.data, meta.statuses.size]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [today.data, meta.statuses.size, carry === null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const board = usePlanBoard();
   // Subtasks added from a dropdown may not be in any plan list yet; remember them so focus can show them.
-  const [picked, setPicked] = useState<Task[]>([]);
+  const [picked, setPicked] = useDraftState<Task[]>(k('picked'), []);
   const all = useMemo(
     () => new Map([...(today.data ?? []), ...(week.data ?? []), ...(backlog.data ?? []), ...picked].map((t) => [t.id, t])),
     [today.data, week.data, backlog.data, picked],
@@ -283,6 +291,19 @@ function StartWorkdayWizard({ onClose }: { onClose: () => void }) {
   return (
     <Dialog open onClose={onClose} title="Start Workday" width={760}>
       <Steps steps={['Carry over', "Today's focus", 'Blocker', 'Message']} current={step} />
+      {restored && step > 0 && (
+        <DraftNotice
+          onStartOver={() => {
+            clearDrafts(draft);
+            setRestored(false);
+            setStep(0);
+            setCarry(null);
+            setFocus([]);
+            setPicked([]);
+            setBlocker(running?.workday.morningBlocker ?? '');
+          }}
+        />
+      )}
       {running && <CheckInEditor summary={running} />}
       {running && <CheckInWarning summary={running} />}
       {running && <MakeUpReminder />}
@@ -401,7 +422,13 @@ function StartWorkdayWizard({ onClose }: { onClose: () => void }) {
           <ReportComposer params={{ type: 'morning', workdayId: running.workday.id, focusTaskIds: focus, blocker }} />
           <div className="flex justify-between gap-2 border-t border-divider pt-4">
             <Button onClick={() => setStep(2)}>Back</Button>
-            <Button variant="done" onClick={onClose}>
+            <Button
+              variant="done"
+              onClick={() => {
+                clearDrafts(draft);
+                onClose();
+              }}
+            >
               Start working
             </Button>
           </div>
@@ -529,41 +556,9 @@ const WHEN_LABEL: Record<MakeUpWhen, string> = { tonight: 'Tonight', tomorrow: '
 
 /** Flow 8: decide on a running timer, review the day, write the evening message, then check out. */
 function EndWorkdayWizard({ onClose }: { onClose: () => void }) {
-  const qc = useQueryClient();
   const workday = useWorkday();
-  const timer = useTimer();
-  const today = usePlan('today');
-  const week = usePlan('this_week');
-  const backlog = usePlan('backlog');
+  const [round, setRound] = useState(0);
   const summary = workday.data?.workday && !workday.data.workday.workday.checkOutAt ? workday.data.workday : null;
-  const review = useWorkdayReview(summary?.workday.id ?? null);
-  const running = timer.data?.running ?? null;
-  // The moment you pressed End Workday; the time field shows its minute.
-  const [pressedAt] = useState(() => Date.now());
-  const openedAt = Math.floor(pressedAt / MINUTE) * MINUTE;
-  const [checkOut, setCheckOut] = useState(() => timeOfDay(openedAt));
-  const [choice, setChoice] = useState<RunningChoice>('stop_now');
-  const [stopAt, setStopAt] = useState(() => timeOfDay(openedAt));
-  const [blocker, setBlocker] = useState<string | null>(null);
-  const [step, setStep] = useState(0);
-  const [error, setError] = useState<string | null>(null);
-  const [ending, setEnding] = useState(false);
-  // Your edits to the review lists (they also shape the evening message).
-  const [removedTasks, setRemovedTasks] = useState<string[]>([]);
-  const [removedProjects, setRemovedProjects] = useState<string[]>([]);
-  const [addedTasks, setAddedTasks] = useState<Task[]>([]);
-  // Leaving early.
-  const [makeUpOn, setMakeUpOn] = useState(false);
-  const [makeUpText, setMakeUpText] = useState<string | null>(null);
-  const [makeUpWhen, setMakeUpWhen] = useState<MakeUpWhen>('tonight');
-  const [makeUpReason, setMakeUpReason] = useState('');
-  const steps = running ? ['Running timer', 'Review', 'Message'] : ['Review', 'Message'];
-  const name = steps[step];
-
-  useEffect(() => {
-    if (blocker === null && review.data) setBlocker(review.data.morningBlocker ?? '');
-  }, [review.data]); // eslint-disable-line react-hooks/exhaustive-deps
-
   if (!summary) {
     return (
       <Dialog open onClose={onClose} title="End Workday" width={520}>
@@ -571,6 +566,54 @@ function EndWorkdayWizard({ onClose }: { onClose: () => void }) {
       </Dialog>
     );
   }
+  return <EndWorkday key={`${summary.workday.id}-${round}`} summary={summary} onClose={onClose} onStartOver={() => setRound(round + 1)} />;
+}
+
+/**
+ * What you enter is kept as a draft (per workday): closing by clicking outside keeps it; Cancel and
+ * ending the workday clear it. The check-out time is kept only if you changed it, otherwise it is "now".
+ */
+function EndWorkday({ summary, onClose, onStartOver }: { summary: WorkdaySummary; onClose: () => void; onStartOver: () => void }) {
+  const qc = useQueryClient();
+  const timer = useTimer();
+  const today = usePlan('today');
+  const week = usePlan('this_week');
+  const backlog = usePlan('backlog');
+  const review = useWorkdayReview(summary.workday.id);
+  const running = timer.data?.running ?? null;
+  const draft = `end.${summary.workday.id}.`;
+  const [restored] = useState(() => hasDrafts(draft));
+  const k = (field: string) => draft + field;
+  // The moment you pressed End Workday; the time field shows its minute.
+  const [pressedAt] = useState(() => Date.now());
+  const openedAt = Math.floor(pressedAt / MINUTE) * MINUTE;
+  const [checkOut, setCheckOut] = useDraftState(k('checkOut'), () => timeOfDay(openedAt));
+  const [choice, setChoice] = useDraftState<RunningChoice>(k('choice'), 'stop_now');
+  const [stopAt, setStopAt] = useDraftState(k('stopAt'), () => timeOfDay(openedAt));
+  const [blocker, setBlocker] = useDraftState<string | null>(k('blocker'), null);
+  const [stepRaw, setStep] = useDraftState(k('step'), 0);
+  const [error, setError] = useState<string | null>(null);
+  const [ending, setEnding] = useState(false);
+  // Your edits to the review lists (they also shape the evening message).
+  const [removedTasks, setRemovedTasks] = useDraftState<string[]>(k('removedTasks'), []);
+  const [removedProjects, setRemovedProjects] = useDraftState<string[]>(k('removedProjects'), []);
+  const [addedTasks, setAddedTasks] = useDraftState<Task[]>(k('addedTasks'), []);
+  // Leaving early.
+  const [makeUpOn, setMakeUpOn] = useDraftState(k('makeUpOn'), false);
+  const [makeUpText, setMakeUpText] = useDraftState<string | null>(k('makeUpText'), null);
+  const [makeUpWhen, setMakeUpWhen] = useDraftState<MakeUpWhen>(k('makeUpWhen'), 'tonight');
+  const [makeUpReason, setMakeUpReason] = useDraftState(k('makeUpReason'), '');
+  const steps = running ? ['Running timer', 'Review', 'Message'] : ['Review', 'Message'];
+  const step = Math.min(stepRaw, steps.length - 1);
+  const name = steps[step];
+  const cancel = () => {
+    clearDrafts(draft);
+    onClose();
+  };
+
+  useEffect(() => {
+    if (blocker === null && review.data) setBlocker(review.data.morningBlocker ?? '');
+  }, [review.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const outClock = parseClock(checkOut);
   const typed = outClock ? onDayOf(openedAt, outClock) : null;
@@ -602,6 +645,7 @@ function EndWorkdayWizard({ onClose }: { onClose: () => void }) {
       const runningBody =
         !running ? undefined : choice === 'keep' ? { action: 'keep' } : choice === 'stop_at' && stopAtTs !== null ? { action: 'stop_at', at: stopAtTs } : { action: 'stop_now' };
       await post('/api/workday/end', { at: Math.min(outAt, Date.now()), running: runningBody, blocker: blocker?.trim() || null, makeUp });
+      clearDrafts(draft);
       void qc.invalidateQueries({ queryKey: keys.workday });
       void qc.invalidateQueries({ queryKey: keys.timer });
       void qc.invalidateQueries({ queryKey: ['plan'] });
@@ -640,6 +684,14 @@ function EndWorkdayWizard({ onClose }: { onClose: () => void }) {
   return (
     <Dialog open onClose={onClose} title="End Workday" width={780}>
       <Steps steps={steps} current={step} />
+      {restored && (
+        <DraftNotice
+          onStartOver={() => {
+            clearDrafts(draft);
+            onStartOver();
+          }}
+        />
+      )}
       {error && <p className="m-0 text-sm text-danger">{error}</p>}
 
       {name === 'Running timer' && running && (
@@ -664,11 +716,11 @@ function EndWorkdayWizard({ onClose }: { onClose: () => void }) {
           </fieldset>
           {choice === 'stop_at' && (
             <Field label="Stop time" hint={`After ${timeOfDay(running.startedAt)}, not after check-out.`}>
-              <TimeInput value={stopAt} onChange={setStopAt} className="w-28" />
+              <TimeInput value={stopAt} onChange={setStopAt} className="w-32" />
             </Field>
           )}
           <div className="flex justify-end gap-2">
-            <Button onClick={onClose}>Cancel</Button>
+            <Button onClick={cancel}>Cancel</Button>
             <Button variant="primary" onClick={() => setStep(step + 1)}>
               Next
             </Button>
@@ -681,7 +733,7 @@ function EndWorkdayWizard({ onClose }: { onClose: () => void }) {
           <CheckInWarning summary={summary} />
           <div className="flex flex-wrap items-end gap-3">
             <Field label="Check-out time" hint={`Checked in at ${timeOfDay(checkIn)}.`}>
-              <TimeInput value={checkOut} onChange={setCheckOut} className="w-28" />
+              <TimeInput value={checkOut} onChange={setCheckOut} className="w-32" />
             </Field>
             <div className="flex flex-wrap gap-1.5 pb-6" role="group" aria-label="Quick check-out">
               {(
@@ -691,7 +743,7 @@ function EndWorkdayWizard({ onClose }: { onClose: () => void }) {
                   [30, '30m ago'],
                 ] as const
               ).map(([m, label]) => (
-                <Button key={m} size="sm" variant={checkOut === quick(m) ? 'soft' : 'ghost'} onClick={() => setCheckOut(quick(m))}>
+                <Button key={m} size="sm" variant={parseClock(checkOut) === parseClock(quick(m)) ? 'soft' : 'ghost'} onClick={() => setCheckOut(quick(m))}>
                   {label}
                 </Button>
               ))}
@@ -840,7 +892,7 @@ function EndWorkdayWizard({ onClose }: { onClose: () => void }) {
             {blocker !== null && <BlockerPicker value={blocker} onChange={setBlocker} />}
           </div>
           <div className="flex justify-between gap-2">
-            {step > 0 ? <Button onClick={() => setStep(step - 1)}>Back</Button> : <Button onClick={onClose}>Cancel</Button>}
+            {step > 0 ? <Button onClick={() => setStep(step - 1)}>Back</Button> : <Button onClick={cancel}>Cancel</Button>}
             <Button variant="primary" onClick={() => (outValid ? (setError(null), setStep(step + 1)) : setError(outProblem ?? 'Check the check-out time.'))}>
               Next
             </Button>

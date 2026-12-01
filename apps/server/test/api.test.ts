@@ -259,9 +259,10 @@ describe('workday and reports', () => {
     expect((await h.get('/api/plan/this_week')).body.map((t: any) => t.id)).toEqual([drop.id]);
   });
 
-  it('builds the morning report in your format, merging DM & DevM Blog', async () => {
+  it('builds the morning report in your format, merging DM & DevM Blog (plain style)', async () => {
     const h = harness(at(17, 9, 4));
     await seedRealProjects(h);
+    await h.send('PATCH', '/api/settings', { report: { includeFocusLine: true, mergeGroups: true, revisionsSection: false, style: 'plain' } });
     for (const key of ['FREEL-548', 'BLOG_-653', 'DEV_B-48']) await h.send('POST', '/api/quick-add', { text: HULY + key, planBucket: 'today' });
     await h.send('POST', '/api/workday/start', { blocker: 'None' });
     const r = (await h.send('POST', '/api/reports/generate', { type: 'morning' })).body;
@@ -285,6 +286,7 @@ describe('workday and reports', () => {
     await h.send('PATCH', `/api/projects/${dm.id}`, { statusId: status('done') });
     await h.send('PATCH', `/api/projects/${devm.id}`, { statusId: status('done') });
     h.set(at(17, 18, 34));
+    await h.send('PATCH', '/api/settings', { report: { includeFocusLine: true, mergeGroups: true, revisionsSection: false, style: 'plain' } });
     await h.send('POST', '/api/workday/end', {});
     const r = (await h.send('POST', '/api/reports/generate', { type: 'evening' })).body;
     expect(r.text).toBe(

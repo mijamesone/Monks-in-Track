@@ -56,7 +56,14 @@ export interface ReportInput {
   blocker: string;
   /** Merge projects of the same report group that share a status. Default true. */
   mergeGroups?: boolean;
+  /**
+   * 'discord': bold headings, each project as a quote, status in `code` with the emoji after the word.
+   * 'plain': the original plain-text lines, emoji before the word. Default 'plain'.
+   */
+  style?: ReportStyle;
 }
+
+export type ReportStyle = 'discord' | 'plain';
 
 export interface MorningInput extends ReportInput {
   /** Decision R7: include the "Today's Focus" line. Default true. */
@@ -76,11 +83,14 @@ interface Line {
   links: string[];
 }
 
-function statusSuffix(statusId: string, statuses: readonly ReportStatus[]): string {
+function statusSuffix(statusId: string, statuses: readonly ReportStatus[], style: ReportStyle = 'plain'): string {
   const s = statuses.find((x) => x.id === statusId);
   if (!s || !s.reportText) return '';
+  if (style === 'discord') return `\`${[s.reportText, s.emoji].filter(Boolean).join(' ')}\``;
   return [s.emoji, s.reportText].filter(Boolean).join(' ');
 }
+
+const bold = (t: string) => `**${t}**`;
 
 function linesFor(projects: readonly ReportProject[], groups: readonly ReportGroup[], merge: boolean): Line[] {
   const out: Line[] = [];
@@ -114,14 +124,24 @@ function linesFor(projects: readonly ReportProject[], groups: readonly ReportGro
 
 function body(input: ReportInput): string[] {
   const merge = input.mergeGroups ?? true;
+  const style = input.style ?? 'plain';
   const lines: string[] = [];
   const categories = [...input.categories].sort((a, b) => a.order - b.order);
   for (const cat of categories) {
     const projects = input.projects.filter((p) => p.categoryId === cat.id);
     if (!projects.length) continue;
+    if (style === 'discord') {
+      // **Category**, then each project as its own quote block, a blank line between them.
+      lines.push(bold(cat.name));
+      for (const l of linesFor(projects, input.groups, merge)) {
+        const suffix = statusSuffix(l.statusId, input.statuses, style);
+        lines.push(`> ${suffix ? `${l.name} ${suffix}` : l.name}`, ...l.links.map((x) => `> ${x}`), '');
+      }
+      continue;
+    }
     lines.push(cat.name);
     for (const l of linesFor(projects, input.groups, merge)) {
-      const suffix = statusSuffix(l.statusId, input.statuses);
+      const suffix = statusSuffix(l.statusId, input.statuses, style);
       lines.push(suffix ? `${l.name} ${suffix}` : l.name);
       lines.push(...l.links);
     }
@@ -130,29 +150,32 @@ function body(input: ReportInput): string[] {
   return lines;
 }
 
-function blockerLine(blocker: string): string {
-  const b = blocker.trim();
-  return `Blocker: ${b || 'None'}`;
+function blockerLine(blocker: string, style: ReportStyle = 'plain'): string {
+  const b = blocker.trim() || 'None';
+  return style === 'discord' ? `${bold('Blocker:')} ${b}` : `Blocker: ${b}`;
 }
 
 export function generateMorningReport(input: MorningInput): string {
-  const lines = ['Started my day', ''];
-  if (input.includeFocusLine ?? true) lines.push("Today's Focus", '');
+  const discord = input.style === 'discord';
+  const lines = [discord ? bold('Started my day') : 'Started my day', ''];
+  if (input.includeFocusLine ?? true) lines.push(discord ? bold("Today's Focus") : "Today's Focus", '');
   lines.push(...body(input));
-  lines.push(blockerLine(input.blocker));
+  lines.push(blockerLine(input.blocker, input.style));
   return lines.join('\n');
 }
 
 export function generateEveningReport(input: EveningInput): string {
+  const discord = input.style === 'discord';
   const note = input.headerNote?.trim();
-  const lines = [note ? `Ending my day (${note})` : 'Ending my day', ''];
+  const head = discord ? bold('Ending my day') : 'Ending my day';
+  const lines = [note ? `${head} (${note})` : head, ''];
   lines.push(...body(input));
   if (input.revisions && input.revisions.length) {
-    lines.push('Revisions');
-    for (const r of input.revisions) lines.push(r.line, ...r.links);
-    lines.push('');
+    lines.push(discord ? bold('Revisions') : 'Revisions');
+    for (const r of input.revisions) lines.push(...(discord ? [`> ${r.line}`, ...r.links.map((x) => `> ${x}`), ''] : [r.line, ...r.links]));
+    if (!discord) lines.push('');
   }
-  lines.push(blockerLine(input.blocker));
+  lines.push(blockerLine(input.blocker, input.style));
   return lines.join('\n');
 }
 

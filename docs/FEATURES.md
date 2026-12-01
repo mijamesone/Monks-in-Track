@@ -6,7 +6,7 @@ Every feature the app has today, where it currently lives on screen, and whether
 
 **Test column.** `e2e: m4` means a step in `e2e/suites/m4-workday.mjs` uses this feature through the real interface. `server` means it is covered by the API tests only (`pnpm test`). `none` means no automated check yet: verify it by hand after a redesign.
 
-Last updated: version 0.2.0 (fixes and changes from the first real workdays, listed in their own section below).
+Last updated: version 0.3.0 (changes from real use are listed in the 0.2.0 and 0.3.0 sections below).
 
 ## App frame
 
@@ -198,6 +198,20 @@ Last updated: version 0.2.0 (fixes and changes from the first real workdays, lis
 | In progress lists everything you touched (time on tasks, project time, tasks you changed); remove with ×, add with "+ Add a task you worked on"; the evening message follows | End Workday › Review | e2e: v020 (listed); server (add/remove) |
 | Break messages in Message history | Reports › Message history | server |
 
+## Added in 0.3.0
+
+| Feature | Where it is now | Test |
+|---|---|---|
+| Messages in Discord formatting: **bold** Started my day / Today's Focus / Ending my day, each project as a quote, status in `code` with the emoji after the word, **Blocker:**; a Plain text option | Settings › Messages; all messages | server: v030, core; e2e: v030 |
+| "How it looks in Discord" preview under the message | Message composer | e2e: v030 |
+| 12-hour clock everywhere (6:54 PM), with a 12 / 24-hour switch; time fields accept 6:54 pm, 654p or 18:54 | Settings › Theme and clock; every time on screen | web test (parseClock); e2e: v030 |
+| Break messages: edit (✎) or remove (✕) in the break menu; your own message can be saved for next time, its length adapts | Timer bar › Break › Short break | e2e: v030 |
+| Settings › Messages: message style, break messages (edit, reorder, delete, add), blocker buttons (rename, "asks how bad", reorder, delete, add) | Settings › Messages | e2e: v030 (style) |
+| Dialogs keep what you entered when closed by a click outside (or a restart): Start Workday, End Workday, New project, Add time, Quick add, break menu. "Draft · Start over" shown when continuing; Cancel discards | Those dialogs | e2e: v030 (End Workday) |
+| Reset data: work data, or everything (backup folder and PIN kept); a full safety copy first; type RESET | Settings › Backups and reset | server: v030 |
+| Backup folder suggestions: Google Drive (Drive for desktop) and OneDrive folders found on this computer | Settings › Backups and reset | none (depends on the PC) |
+| Narrower estimate field | Project Overview, New project | none |
+
 ## Windows app (apps/desktop)
 
 | Feature | Where it is now | Test |
@@ -211,4 +225,4 @@ Last updated: version 0.2.0 (fixes and changes from the first real workdays, lis
 
 ## Not built yet (so not in this list)
 
-Command palette (Ctrl+K), right panel, Activity and Notes tabs on projects; Calendar, Notes, focus mode, Pomodoro, celebrations, idle detection (Phase 2); Discord sending, Huly live lookup, Google Calendar, voice notes, Gantt (Phase 3).
+Command palette (Ctrl+K), right panel, Activity and Notes tabs on projects; Calendar, Notes, focus mode, Pomodoro, celebrations, idle detection (Phase 2); Discord sending, Huly live lookup, Google Calendar, voice notes, Gantt (Phase 3). Final phase: hosting MonksTracker on a server (open it from your phone or another PC), with a proper login.

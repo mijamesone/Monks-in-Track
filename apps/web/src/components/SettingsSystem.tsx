@@ -25,6 +25,7 @@ export function Backups() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const save = useMutate<{ backup: BackupSettings }>('PATCH', () => '/api/settings');
+  const suggestions = useQuery({ queryKey: ['backup-folders'] as const, queryFn: () => api<{ label: string; path: string }[]>('/api/backups/suggest-folders'), staleTime: 60_000 });
   const list = useQuery({
     queryKey: ['backups', current.folder] as const,
     queryFn: () => api<{ name: string; size: number; createdAt: number }[]>('/api/backups'),
@@ -34,7 +35,7 @@ export function Backups() {
   const f = folder ?? current.folder ?? '';
   const t = time ?? current.time;
   const k = keep ?? String(current.keepDays);
-  const dirty = f !== (current.folder ?? '') || t !== current.time || k !== String(current.keepDays);
+  const dirty = f !== (current.folder ?? '') || parseClock(t) !== current.time || k !== String(current.keepDays);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -96,6 +97,20 @@ export function Backups() {
         <Field label="Backup folder" hint="A full folder path on this computer, for example C:\Users\you\OneDrive\MonksTracker Backups. It is created if missing.">
           <TextInput value={f} onChange={(e) => setFolder(e.target.value)} placeholder="C:\Users\you\OneDrive\MonksTracker Backups" spellCheck={false} />
         </Field>
+        {(suggestions.data ?? []).length > 0 ? (
+          <div className="-mt-2 flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-text-2">Found on this computer:</span>
+            {(suggestions.data ?? []).map((sug) => (
+              <Button key={sug.path} size="sm" variant={f === sug.path ? 'soft' : 'ghost'} onClick={() => setFolder(sug.path)} title={sug.path}>
+                Use {sug.label}
+              </Button>
+            ))}
+          </div>
+        ) : (
+          <p className="-mt-2 m-0 text-xs text-text-3">
+            Tip: install Google’s free “Drive for desktop” app, then choose a folder inside your Google Drive (usually G:\My Drive). Each backup is then copied to Google Drive too.
+          </p>
+        )}
         <div className="flex flex-wrap gap-4">
           <div className="w-32">
             <Field label="Daily at">
@@ -253,6 +268,63 @@ export function Security() {
           Save
         </Button>
       </form>
+    </Card>
+  );
+}
+
+/** Settings › Backups › Reset data: wipe work data or everything, after an automatic safety copy. */
+export function ResetData() {
+  const qc = useQueryClient();
+  const [scope, setScope] = useState<'work' | 'everything'>('work');
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const reset = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await post<{ safetyCopy: string }>('/api/reset', { scope, confirm: typed });
+      await qc.invalidateQueries();
+      setTyped('');
+      toast(`Reset done. Your previous data is saved at ${r.safetyCopy}. To undo, restore it from Backups (choose that folder if it is not your backup folder).`, 'success');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Reset failed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card className="flex flex-col gap-4 border-danger/40 p-5">
+      <Label>Reset data</Label>
+      <p className="m-0 text-sm text-text-2">A full copy of your current data is saved first, so a reset can be undone by restoring that copy from Backups.</p>
+      <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+        <legend className="sr-only">What to reset</legend>
+        {(
+          [
+            ['work', 'Work data', 'Projects, tasks, time, workdays, messages, leave and notes. Companies, statuses, categories, report groups, Huly codes and settings stay.'],
+            ['everything', 'Everything', 'Back to a fresh install. Only your backup folder and PIN stay.'],
+          ] as const
+        ).map(([value, label, text]) => (
+          <label key={value} className="flex cursor-pointer items-start gap-3 rounded-field border border-line px-3 py-2.5 text-sm has-[:checked]:border-danger has-[:checked]:bg-danger-soft">
+            <input type="radio" name="reset-scope" checked={scope === value} onChange={() => setScope(value)} className="mt-0.5 size-4 accent-[var(--mt-danger)]" />
+            <span className="flex flex-col">
+              <span className="font-semibold">{label}</span>
+              <span className="text-text-2">{text}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="w-48">
+          <Field label="Type RESET to confirm">
+            <TextInput value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" spellCheck={false} />
+          </Field>
+        </div>
+        <Button variant="danger" onClick={() => void reset()} disabled={typed !== 'RESET' || busy}>
+          {scope === 'work' ? 'Reset work data' : 'Reset everything'}
+        </Button>
+      </div>
+      {error && <p className="m-0 text-sm text-danger">{error}</p>}
     </Card>
   );
 }

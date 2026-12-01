@@ -1,5 +1,6 @@
 import { Outlet, useRouterState } from '@tanstack/react-router';
 import { MotionConfig, motion } from 'motion/react';
+import { setClockStyle } from '../lib/format.ts';
 import { useCatalog, useHeartbeat, useTimer } from '../lib/queries.ts';
 import { useTimeOfDayTheme } from '../lib/theme.ts';
 import { Sidebar } from './Sidebar.tsx';
@@ -14,6 +15,8 @@ import { LockScreen } from './LockScreen.tsx';
 
 export function AppShell() {
   const catalog = useCatalog();
+  // Every time on screen follows the clock setting; set it before anything below renders.
+  setClockStyle(catalog.data?.settings.clock);
   const timer = useTimer();
   useTimeOfDayTheme(catalog.data?.settings.theme);
   useHeartbeat();
