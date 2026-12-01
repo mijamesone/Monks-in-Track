@@ -100,7 +100,9 @@ for (const file of suites) {
   };
   const shot = async (name, opts = {}) => shotsDir && page.screenshot({ path: join(shotsDir, `${name}.png`), ...opts });
   try {
-    await api('/api/settings', 'PATCH', { theme: { mode: 'light', lightFrom: '06:00', darkFrom: '18:00' } });
+    // Light theme, and the lunch reminders moved to the last minutes of the day, so the lunch prompt never covers
+    // the screen in suites that do not test it (m3 sets its own lunch times). Results then do not depend on the time of day.
+    await api('/api/settings', 'PATCH', { theme: { mode: 'light', lightFrom: '06:00', darkFrom: '18:00' }, lunchFirstReminder: '23:58', lunchSecondReminder: '23:59' });
     const mod = await import(pathToFileURL(join(root, 'e2e/suites', file)).href);
     await mod.default({ page, api, base: server.base, step, shot, hm });
   } catch (e) {
