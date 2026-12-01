@@ -77,3 +77,24 @@ describe('messages', () => {
     expect(plain).toContain('(MP) Mingle 🔃 In progress');
   });
 });
+
+describe('lunch (0.3.1)', () => {
+  it('a mis-clicked lunch of under 5 minutes does not count as taken, and lunch can always be started again', async () => {
+    const h = harness(at(1, 9));
+    await h.send('POST', '/api/workday/start', {});
+    h.set(at(1, 9, 52));
+    await h.send('POST', '/api/breaks/start', { kind: 'lunch' });
+    h.set(at(1, 9, 53));
+    await h.send('POST', '/api/breaks/end', {});
+    expect((await h.get('/api/timer')).body.lunchTaken).toBe(false);
+
+    h.set(at(1, 13, 30));
+    expect((await h.send('POST', '/api/breaks/start', { kind: 'lunch' })).status).toBe(201);
+    h.set(at(1, 14, 15));
+    await h.send('POST', '/api/breaks/end', {});
+    const t = (await h.get('/api/timer')).body;
+    expect(t.lunchTaken).toBe(true);
+    expect(t.lunchTodayMs).toBe(46 * 60_000);
+    expect((await h.send('POST', '/api/breaks/start', { kind: 'lunch' })).status).toBe(201);
+  });
+});

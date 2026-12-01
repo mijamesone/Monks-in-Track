@@ -103,10 +103,10 @@ export function BreakDialog({ open, onClose }: { open: boolean; onClose: () => v
     <Dialog open={open} onClose={step === 'started' ? close : onClose} title={step === 'started' ? (kind === 'lunch' ? 'Enjoy your lunch' : 'Enjoy your break') : 'Take a break'} width={520}>
       {step === 'choose' && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <button type="button" onClick={() => void begin('lunch', false)} disabled={start.isPending || timer.data?.lunchTaken} className="flex flex-col items-start gap-1.5 rounded-card border border-line p-4 text-left hover:border-accent disabled:opacity-50">
+          <button type="button" onClick={() => void begin('lunch', false)} disabled={start.isPending} className="flex flex-col items-start gap-1.5 rounded-card border border-line p-4 text-left hover:border-accent disabled:opacity-50">
             <Utensils size={20} aria-hidden="true" className="text-accent-ink" />
             <span className="font-head font-bold">Lunch break</span>
-            <span className="text-sm text-text-2">{timer.data?.lunchTaken ? 'Already taken today.' : `${minutesText(lunchMinutes)}, with "${BREAK_MESSAGES.lunchStart}"`}</span>
+            <span className="text-sm text-text-2">{timer.data?.lunchTaken ? `Had ${minutesText(Math.round((timer.data.lunchTodayMs ?? 0) / 60_000))} of lunch today · take more` : `${minutesText(lunchMinutes)}, with "${BREAK_MESSAGES.lunchStart}"`}</span>
           </button>
           <button type="button" onClick={() => setStep('length')} className="flex flex-col items-start gap-1.5 rounded-card border border-line p-4 text-left hover:border-accent">
             <Coffee size={20} aria-hidden="true" className="text-accent-ink" />

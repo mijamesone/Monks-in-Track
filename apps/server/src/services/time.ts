@@ -585,7 +585,18 @@ export function timerState(ctx: Ctx) {
     /** What "Back to work" will resume, if anything. */
     resumeContext: brk && resumeTarget ? entryContext(ctx, { id: '', projectId: resumeTarget.projectId, taskId: resumeTarget.taskId, kind: resumeTarget.kind, revisionRoundId: resumeTarget.revisionRoundId ?? null, workdayId: null, startedAt: 0, endedAt: 0, source: 'timer', note: null, meetingId: null }) : null,
     /** Lunch already taken in the open workday (the reminders stop). */
-    lunchTaken: workdayId ? !!ctx.db.prepare(`SELECT 1 FROM time_entries WHERE workday_id = ? AND kind = 'lunch'`).get(workdayId) : false,
+    // A lunch of under 5 minutes was a mis-click: it does not count, so the reminders and Lunch button stay.
+    lunchTaken: workdayId
+      ? !!ctx.db
+          .prepare(`SELECT 1 FROM time_entries WHERE workday_id = ? AND kind = 'lunch' AND (ended_at IS NULL OR ended_at - started_at >= ?)`)
+          .get(workdayId, 5 * MINUTE)
+      : false,
+    /** Lunch time already taken in the open workday (finished lunches). */
+    lunchTodayMs: workdayId
+      ? Number(
+          (ctx.db.prepare(`SELECT COALESCE(SUM(ended_at - started_at), 0) AS ms FROM time_entries WHERE workday_id = ? AND kind = 'lunch' AND ended_at IS NOT NULL`).get(workdayId) as { ms: number }).ms,
+        )
+      : 0,
     lastStopped: lastEntry,
     lastStoppedContext: entryContext(ctx, lastEntry),
     /** Paused: nothing running and no break, and the last work ended within the open workday. */

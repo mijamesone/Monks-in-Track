@@ -102,6 +102,7 @@ export interface TimerState {
   breakPlannedEnd: number | null;
   resumeContext: EntryContext | null;
   lunchTaken: boolean;
+  lunchTodayMs: number;
   /** Nothing running and no break, and the last work ended within the open workday. */
   paused: boolean;
 }
