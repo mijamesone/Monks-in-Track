@@ -93,7 +93,7 @@ export default async function ({ page, api, base, step, shot }) {
     await dlg.getByRole('button', { name: /Short break/ }).click();
     await dlg.getByRole('button', { name: '15m', exact: true }).click();
     await dlg.getByRole('button', { name: 'Next' }).click();
-    await dlg.getByLabel('Unavailable for 15 mins').check();
+    await dlg.getByLabel('Unavailable for 15 mins', { exact: true }).check();
     await shot('v020-break-reason');
     await dlg.getByRole('button', { name: 'Start and copy message' }).click();
     await page.getByRole('dialog', { name: 'Enjoy your break' }).getByText('Unavailable for 15 mins').waitFor({ timeout: 5000 });
@@ -134,7 +134,7 @@ export default async function ({ page, api, base, step, shot }) {
     await shot('v020-end-review', { fullPage: true });
     await end.getByRole('button', { name: 'Next' }).click();
     await page.waitForFunction(
-      () => (document.querySelector('#report-text')?.value ?? '').split('\n')[0] === 'Ending my day (Leaving early due to doctor’s appointment, will cover 1 hr tonight.)',
+      () => (document.querySelector('#report-text')?.value ?? '').split('\n')[0] === '**Ending my day** (Leaving early due to doctor’s appointment, will cover 1 hr tonight.)',
       null,
       { timeout: 5000 },
     );

@@ -21,7 +21,9 @@ export default async function ({ page, api, base, step, shot, hm }) {
     await dlg.getByRole('button', { name: 'Edit' }).click();
     await dlg.getByLabel('Check-in time').fill(hm(want));
     await dlg.getByRole('button', { name: 'Save' }).click();
-    await dlg.getByText(`Checked in at ${hm(want)}`).waitFor({ timeout: 5000 });
+    // Shown in the 12-hour clock, e.g. 8:05 AM.
+    const h12 = `${want.getHours() % 12 || 12}:${String(want.getMinutes()).padStart(2, '0')} ${want.getHours() < 12 ? 'AM' : 'PM'}`;
+    await dlg.getByText(`Checked in at ${h12}`).waitFor({ timeout: 5000 });
   });
 
   await step('carry over: unfinished Today tasks are ticked; untick one', async () => {
@@ -57,11 +59,11 @@ export default async function ({ page, api, base, step, shot, hm }) {
     await dlg.getByRole('button', { name: 'Save and write message' }).click();
     const box = dlg.getByLabel('Morning message');
     await box.waitFor({ timeout: 5000 });
-    await page.waitForFunction(() => (document.querySelector('#report-text')?.value ?? '').includes('Blocker: Mild fever, Waiting for client copy'), null, { timeout: 5000 });
+    await page.waitForFunction(() => (document.querySelector('#report-text')?.value ?? '').includes('**Blocker:** Mild fever, Waiting for client copy'), null, { timeout: 5000 });
     const presets = (await api('/api/catalog')).settings.blockerPresets.map((p) => p.label);
     if (!presets.includes('Waiting for client copy')) throw new Error('own blocker was not kept as a button: ' + presets.join(', '));
     const text = await box.inputValue();
-    if (!text.startsWith('Started my day')) throw new Error('first line: ' + text.split('\n')[0]);
+    if (!text.startsWith('**Started my day**')) throw new Error('first line: ' + text.split('\n')[0]);
     const thisWeek = await api('/api/plan/this_week');
     if (!thisWeek.some((t) => t.id === dropped.id)) throw new Error('unticked task did not move to This Week');
     const focus = await api('/api/plan/today');
@@ -73,7 +75,7 @@ export default async function ({ page, api, base, step, shot, hm }) {
     const review = cat.statuses.find((s) => s.key === 'in_review');
     const select = dlg.getByRole('combobox', { name: /^Status of / }).first();
     await select.selectOption(review.id);
-    await page.waitForFunction((t) => (document.querySelector('#report-text')?.value ?? '').includes(t), [review.emoji, review.reportText].filter(Boolean).join(' '), { timeout: 5000 });
+    await page.waitForFunction((t) => (document.querySelector('#report-text')?.value ?? '').includes(t), '`' + [review.reportText, review.emoji].filter(Boolean).join(' ') + '`', { timeout: 5000 });
   });
 
   await step('edit the message, copy it, and the edited text is saved to history', async () => {
@@ -83,7 +85,7 @@ export default async function ({ page, api, base, step, shot, hm }) {
     await dlg.getByText('Edited', { exact: true }).waitFor();
     await shot('m4-morning-message');
     await dlg.getByRole('button', { name: 'Copy message' }).click();
-    await dlg.getByText(/Copied at \d\d:\d\d · saved to history/).waitFor({ timeout: 5000 });
+    await dlg.getByText(/Copied at \d{1,2}:\d\d (AM|PM) · saved to history/).waitFor({ timeout: 5000 });
     const [saved] = await api('/api/reports?type=morning&limit=1');
     if (!saved.finalText.endsWith('Will share progress at 3pm.') || saved.finalText === saved.generatedText) throw new Error('edited text not saved');
     await dlg.getByRole('button', { name: 'Start working' }).click();
@@ -122,9 +124,9 @@ export default async function ({ page, api, base, step, shot, hm }) {
 
   await step('the evening message can drop the overtime note, and copying saves it', async () => {
     const box = end.getByLabel('Evening message');
-    await page.waitForFunction(() => (document.querySelector('#report-text')?.value ?? '').startsWith('Ending my day ('), null, { timeout: 5000 });
+    await page.waitForFunction(() => (document.querySelector('#report-text')?.value ?? '').startsWith('**Ending my day** ('), null, { timeout: 5000 });
     await end.getByLabel('Overtime note in the first line').uncheck();
-    await page.waitForFunction(() => (document.querySelector('#report-text')?.value ?? '').split('\n')[0] === 'Ending my day', null, { timeout: 5000 });
+    await page.waitForFunction(() => (document.querySelector('#report-text')?.value ?? '').split('\n')[0] === '**Ending my day**', null, { timeout: 5000 });
     await shot('m4-evening-message');
     await end.getByRole('button', { name: 'Copy message' }).click();
     await end.getByText(/Copied at/).waitFor({ timeout: 5000 });

@@ -23,7 +23,9 @@ export function SettingsMessages() {
   const save = useMutate<Record<string, unknown>>('PATCH', () => '/api/settings');
   const settings = catalog.data?.settings;
   const report = (settings?.report as ReportSettings | undefined) ?? { includeFocusLine: true, mergeGroups: true, revisionsSection: false };
-  const style = report.style ?? 'discord';
+  // Shown chosen at once; saved in the background.
+  const [picked, setPicked] = useState<'discord' | 'plain' | null>(null);
+  const style = picked ?? report.style ?? 'discord';
   const reasons = settings?.breakReasons ?? [...DEFAULT_BREAK_REASONS];
   const blockers = (settings?.blockerPresets as BlockerPreset[] | undefined) ?? [...DEFAULT_BLOCKER_PRESETS];
   const [newReason, setNewReason] = useState('');
@@ -49,7 +51,10 @@ export function SettingsMessages() {
                 type="radio"
                 name="report-style"
                 checked={style === value}
-                onChange={() => save.mutate({ report: { ...report, style: value } }, { onSuccess: () => toast('Message style saved', 'success') })}
+                onChange={() => {
+                  setPicked(value);
+                  save.mutate({ report: { ...report, style: value } }, { onSuccess: () => toast('Message style saved', 'success'), onError: () => setPicked(null) });
+                }}
                 className="mt-0.5 size-4 accent-[var(--mt-accent)]"
               />
               <span className="flex flex-col">

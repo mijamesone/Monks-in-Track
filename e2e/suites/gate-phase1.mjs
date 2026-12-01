@@ -82,8 +82,8 @@ export default async function ({ page, api, base, step, shot }) {
   const folder = mkdtempSync(join(tmpdir(), 'mt-gate-backups-'));
   await step('Settings: choose a backup folder and back up now', async () => {
     await page.goto(base + '/settings');
-    await page.getByRole('button', { name: 'Backups', exact: true }).click();
-    await page.getByLabel('Backup folder').fill(folder);
+    await page.getByRole('button', { name: 'Backups and reset', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Backup folder', exact: true }).fill(folder);
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await page.getByRole('button', { name: 'Back up now' }).click();
     await page.getByRole('list', { name: 'Backups' }).getByRole('listitem').first().waitFor({ timeout: 5000 });
@@ -94,7 +94,7 @@ export default async function ({ page, api, base, step, shot }) {
     const dm = (await api('/api/projects')).find((p) => p.name === 'DM Blog');
     await api(`/api/projects/${dm.id}`, 'PATCH', { name: 'Changed after backup' });
     await page.reload();
-    await page.getByRole('button', { name: 'Backups', exact: true }).click();
+    await page.getByRole('button', { name: 'Backups and reset', exact: true }).click();
     await page.getByRole('list', { name: 'Backups' }).getByRole('button', { name: /^Restore / }).first().click();
     await page.getByRole('status').getByText(/^Restored\./).waitFor({ timeout: 8000 });
     const back = await api(`/api/projects/${dm.id}`);
