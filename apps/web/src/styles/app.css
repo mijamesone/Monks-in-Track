@@ -26,12 +26,22 @@
   --color-live: var(--mt-live-bg);
   --color-on-live: var(--mt-live-fg);
   --color-bar: var(--mt-bar);
+  --color-hover: var(--mt-hover);
+  --color-text-4: var(--mt-text-4);
+  --color-ink: var(--mt-ink);
+  --color-on-ink: var(--mt-on-ink);
+  --color-rail: var(--mt-rail);
+  --color-accent-line: var(--mt-accent-line);
+  --color-coral: var(--mt-coral);
+  --color-badge: var(--mt-badge);
+  --color-success: var(--mt-success);
   --color-nav-active: var(--mt-nav-active-bg);
   --color-on-nav-active: var(--mt-nav-active-fg);
 
   --radius-card: var(--mt-radius);
   --radius-field: var(--mt-radius-sm);
   --radius-frame: var(--mt-radius-lg);
+  --radius-chip: var(--mt-radius-xs);
 
   --font-sans: var(--mt-font-body);
   --font-head: var(--mt-font-head);
@@ -50,6 +60,8 @@ body {
   color: var(--mt-text);
   font-family: var(--mt-font-body);
   -webkit-font-smoothing: antialiased;
+  font-size: 14px;
+  font-feature-settings: 'cv11', 'ss01';
   transition:
     background-color var(--mt-theme-fade) ease,
     color var(--mt-theme-fade) ease;
@@ -75,13 +87,13 @@ body {
 
 @keyframes mt-pulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(44, 250, 146, 0.6);
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55);
   }
   70% {
-    box-shadow: 0 0 0 8px rgba(44, 250, 146, 0);
+    box-shadow: 0 0 0 8px rgba(34, 197, 94, 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(44, 250, 146, 0);
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
   }
 }
 
@@ -101,4 +113,23 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Inter carries headings at 600–700; the old display weights read too heavy. */
+.font-head {
+  letter-spacing: -0.01em;
+}
+.font-head.font-extrabold,
+.font-head.font-black {
+  font-weight: 650;
+}
+
+.mt-gradient {
+  background: var(--mt-gradient);
+}
+
+/* Thin scrollbars in the sidebar and lists */
+.mt-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--mt-border) transparent;
 }

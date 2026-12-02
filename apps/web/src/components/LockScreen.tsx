@@ -42,7 +42,7 @@ export function LockScreen() {
         <span className="rounded-full bg-accent-soft p-3 text-accent-ink">
           <Lock size={22} aria-hidden="true" />
         </span>
-        <h1 className="m-0 font-head text-xl font-extrabold">MonksTracker is locked</h1>
+        <h1 className="m-0 text-[17px] font-semibold">MonksTracker is locked</h1>
         <p className="m-0 text-sm text-text-2">Your timers keep running while it is locked.</p>
         <label htmlFor="unlock-pin" className="sr-only">
           PIN

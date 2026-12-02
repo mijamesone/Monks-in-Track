@@ -8,7 +8,7 @@ import { duration, timeOfDay, MINUTE } from '../lib/format.ts';
 import { useCatalog, useDashboard, usePlanBoard, useProjects, useReports, useTimer, useToday, type DashboardData } from '../lib/queries.ts';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Task } from '../lib/types.ts';
-import { Button, Card, Chip, CompanyDot, StatusChip, companyColor } from './ui.tsx';
+import { Button, Card, Chip, CompanyDot, StatusChip, Tag, companyColor } from './ui.tsx';
 
 /** Dashboard data for the selected company. */
 export function useDashboardData() {
@@ -19,7 +19,7 @@ export function useDashboardData() {
 function CardTitle({ children, count, action }: { children: ReactNode; count?: number; action?: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-2 pb-2">
-      <h2 className="m-0 font-head text-[15px] font-bold">
+      <h2 className="m-0 text-[15px] font-semibold">
         {children} {count !== undefined && count > 0 && <span className="num font-medium text-text-3">{count}</span>}
       </h2>
       {action}
@@ -79,7 +79,7 @@ export function QuickSwitchCard({ data }: { data: DashboardData | undefined }) {
 export function RevisionsDueCard({ data }: { data: DashboardData | undefined }) {
   const list = data?.revisionsDue ?? [];
   return (
-    <Card className="px-5 pt-4 pb-3" label="Revisions due">
+    <Card className="px-5 pt-4 pb-3" label="Revisions due" id="revisions-due">
       <CardTitle count={list.length}>Revisions due</CardTitle>
       {list.length === 0 ? (
         <Empty>No open revision rounds.</Empty>
@@ -87,7 +87,7 @@ export function RevisionsDueCard({ data }: { data: DashboardData | undefined }) 
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
           {list.slice(0, 6).map((r) => (
             <li key={r.id} className="flex items-center gap-2 text-sm">
-              <Chip>Round {r.number}</Chip>
+              <Tag tone="amber">Round {r.number}</Tag>
               <Link to="/projects/$projectId" params={{ projectId: r.projectId }} className="min-w-0 flex-1 truncate hover:underline">
                 {r.projectName}: {r.title}
               </Link>
@@ -113,7 +113,7 @@ export function CompletedTodayCard({ data }: { data: DashboardData | undefined }
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
           {list.map((t) => (
             <li key={t.id} className="flex items-center gap-2.5 text-sm">
-              <Check size={14} className="shrink-0 text-mint" aria-hidden="true" />
+              <Check size={14} className="shrink-0 text-success" aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate">{t.name}</span>
               <span className="text-xs text-text-3">{t.completedAt ? timeOfDay(t.completedAt) : ''}</span>
             </li>
@@ -137,7 +137,7 @@ export function DeadlinesCard({ data }: { data: DashboardData | undefined }) {
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
           {list.slice(0, 6).map((d) => (
             <li key={`${d.kind}-${d.id}`} className="flex items-center gap-2 text-sm">
-              <CalendarClock size={14} className={`shrink-0 ${d.overdue ? 'text-danger' : 'text-text-3'}`} aria-hidden="true" />
+              <CalendarClock size={14} className="shrink-0" style={{ color: d.overdue ? 'var(--mt-due-over)' : 'var(--mt-text-3)' }} aria-hidden="true" />
               <Link to="/projects/$projectId" params={{ projectId: d.projectId }} className="min-w-0 flex-1 truncate hover:underline">
                 {d.name}
                 {d.kind === 'task' && <span className="text-text-3"> · {d.projectName}</span>}
@@ -203,7 +203,7 @@ export function ProductivityCard({ data }: { data: DashboardData | undefined }) 
   const done = focus.filter((t) => statuses.get(t.statusId)?.isDone).length;
   const stat = (value: string, label: string) => (
     <div>
-      <div className="num font-head text-[22px] font-extrabold">{value}</div>
+      <div className="num text-[20px] font-semibold whitespace-nowrap">{value}</div>
       <div className="text-xs text-text-2">{label}</div>
     </div>
   );

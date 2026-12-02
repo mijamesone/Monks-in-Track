@@ -1,10 +1,11 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, Pause, Play } from 'lucide-react';
-import { useMemo } from 'react';
-import { Button, Card, Chip, CompanyDot, EmptyState, Label, StatusChip, companyColor } from '../components/ui.tsx';
+import { useEffect, useMemo } from 'react';
+import { useRouterState } from '@tanstack/react-router';
+import { Button, Card, Chip, CompanyDot, EmptyState, Label, StatusChip, StatusRing, Tag, companyColor, dueTone, statusVar } from '../components/ui.tsx';
 import { useStartTimer } from '../lib/actions.ts';
 import { useCompany } from '../lib/company.tsx';
-import { clock, duration, greeting, longDate, signedMinutes, timeOfDay, MINUTE } from '../lib/format.ts';
+import { clock, dueLabel, duration, greeting, longDate, signedMinutes, timeOfDay, MINUTE } from '../lib/format.ts';
 import { useAction, useCatalog, useNow, useProjects, useReports, useTimer, useToday, useWorkday } from '../lib/queries.ts';
 import { CheckInEditor, CheckInWarning, MakeUpReminder, useWorkdayFlows } from '../components/WorkdayFlows.tsx';
 import {
@@ -31,18 +32,31 @@ export function Dashboard() {
   const now = useNow(timer.data?.now);
   const wd = workday.data?.workday ?? null;
   const state = !wd ? 'before' : wd.workday.checkOutAt ? 'after' : 'during';
+  const flows = useWorkdayFlows();
+  const hash = useRouterState({ select: (s) => s.location.hash });
+  // "Revisions due" in the sidebar links here with #revisions-due.
+  useEffect(() => {
+    if (hash) document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [hash, state]);
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <Label>{longDate(now)}</Label>
-        <h1 className="m-0 font-head text-[34px] leading-tight font-extrabold tracking-[-0.02em]">{greeting(now)}</h1>
+    <div className="mx-auto flex max-w-[1200px] flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-0.5">
+          <span className="text-xs text-text-3">{longDate(now)}</span>
+          <h1 className="m-0 text-[22px] leading-tight font-semibold tracking-[-0.01em]">{greeting(now)}</h1>
+        </div>
+        {state === 'during' && (
+          <Button variant="primary" onClick={flows.openEnd}>
+            End Workday
+          </Button>
+        )}
       </div>
       {workday.isLoading ? (
         <div className="h-48 animate-pulse rounded-card bg-sunken" aria-label="Loading" />
       ) : (
         <AnimatePresence mode="wait">
-          <motion.div key={state} {...enter} className="flex flex-col gap-6">
+          <motion.div key={state} {...enter} className="flex flex-col gap-4">
             {state === 'before' && <BeforeWork carryOver={workday.data?.carryOver ?? []} />}
             {state === 'during' && <DuringWork now={now} />}
             {state === 'after' && wd && <AfterWork summary={wd} />}
@@ -63,8 +77,9 @@ function BeforeWork({ carryOver }: { carryOver: Task[] }) {
   const flows = useWorkdayFlows();
   return (
     <>
-      <Card className="flex flex-col items-start gap-4 p-7">
-        <p className="m-0 max-w-xl text-[15px] text-text-2">
+      <Card className="flex flex-col items-start gap-3 p-6">
+        <span className="text-[15px] font-semibold">Ready when you are</span>
+        <p className="m-0 max-w-xl text-sm text-text-3">
           Start Workday records your check-in time right away, then helps you carry over unfinished work, pick today's focus, note a blocker and copy your morning message.
         </p>
         <Button variant="primary" size="lg" onClick={flows.openStart}>
@@ -80,12 +95,12 @@ function BeforeWork({ carryOver }: { carryOver: Task[] }) {
 function BeforeCards({ carryOver }: { carryOver: Task[] }) {
   const dash = useDashboardData();
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-      <div className="flex flex-col gap-6 lg:col-span-8">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <div className="flex flex-col gap-4 lg:col-span-8">
         <FocusList title="Carried over from yesterday" tasks={carryOver} emptyText="Nothing unfinished from yesterday." />
         <SuggestionsCard />
       </div>
-      <div className="flex flex-col gap-6 lg:col-span-4">
+      <div className="flex flex-col gap-4 lg:col-span-4">
         <AlertsCard data={dash.data} morningCopied={null} workdayOpen={false} />
         <DeadlinesCard data={dash.data} />
         <ComingCard title="Today's meetings">Google Calendar meetings with Join buttons arrive in Phase 3.</ComingCard>
@@ -107,7 +122,7 @@ function DuringWork({ now }: { now: number }) {
   const dash = useDashboardData();
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
       {wd && (wd.workday.checkInAt > now || (wd.firstEntryAt !== null && wd.firstEntryAt < wd.workday.checkInAt)) && (
         <div className="lg:col-span-12">
           <CheckInWarning summary={wd} />
@@ -116,12 +131,12 @@ function DuringWork({ now }: { now: number }) {
       <div className="lg:col-span-8">
         <ActiveTimer now={now} />
       </div>
-      <Card className="flex flex-col gap-3 p-5 lg:col-span-4">
-        <Label>Workday</Label>
-        <span className="num font-head text-[30px] font-extrabold">{wd ? duration(now - wd.workday.checkInAt) : '–'}</span>
+      <Card className="flex flex-col gap-2 p-5 lg:col-span-4" label="Workday">
+        <span className="text-[15px] font-semibold">Workday</span>
+        <span className="num text-[30px] leading-tight font-semibold tracking-[-0.01em]">{wd ? duration(now - wd.workday.checkInAt) : '–'}</span>
         {wd && <CheckInEditor summary={wd} />}
-        <span className="text-sm text-text-2">Tracked {duration(tracked)}</span>
-        <div className="flex items-center justify-between gap-2 border-t border-divider pt-3 text-sm">
+        <span className="text-[13px] text-text-3">Tracked {duration(tracked)}</span>
+        <div className="mt-auto flex items-center justify-between gap-2 rounded-field border border-divider bg-surface-2 px-3 py-2 text-[13px]">
           {morningCopied ? (
             <>
               <span className="text-text-2">Morning message copied at {timeOfDay(morningCopied.createdAt)}</span>
@@ -138,18 +153,15 @@ function DuringWork({ now }: { now: number }) {
             </>
           )}
         </div>
-        <Button variant="ghost" onClick={flows.openEnd}>
-          End Workday
-        </Button>
       </Card>
-      <div className="flex flex-col gap-6 lg:col-span-8">
+      <div className="flex flex-col gap-4 lg:col-span-8">
         <FocusList title="Today's focus" tasks={today.data ?? []} emptyText="Nothing planned for today yet. Plan your day on the Plan screen." />
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <QuickSwitchCard data={dash.data} />
           <RevisionsDueCard data={dash.data} />
         </div>
       </div>
-      <div className="flex flex-col gap-6 lg:col-span-4">
+      <div className="flex flex-col gap-4 lg:col-span-4">
         <MakeUpReminder />
         <ProductivityCard data={dash.data} />
         <AlertsCard data={dash.data} morningCopied={morning.isSuccess ? !!morningCopied : null} workdayOpen />
@@ -173,9 +185,9 @@ function ActiveTimer({ now }: { now: number }) {
   if (t?.break) {
     const end = t.breakPlannedEnd;
     return (
-      <Card className="flex h-full flex-col justify-center gap-2 p-7" label="Active timer">
+      <Card className="flex h-full flex-col justify-center gap-2 p-5" label="Active timer">
         <Label>{t.break.kind === 'lunch' ? 'On lunch' : 'On a break'}</Label>
-        <span className="num font-head text-[40px] leading-none font-extrabold">{clock(now - t.break.startedAt)}</span>
+        <span className="num text-[44px] leading-none font-semibold tracking-[-0.02em]">{clock(now - t.break.startedAt)}</span>
         <span className="text-sm text-text-2">
           {t.break.note ? `${t.break.note} · ` : ''}
           {end ? (now < end ? `ends at ${timeOfDay(end)}` : `${duration(now - end)} over`) : ''}
@@ -191,22 +203,24 @@ function ActiveTimer({ now }: { now: number }) {
     const ci = companies.findIndex((c) => c.id === ctx.companyId);
     const total = ctx.todayPriorMs + ((last.endedAt ?? now) - last.startedAt);
     return (
-      <Card className="flex flex-col gap-4 p-7" label="Active timer">
+      <Card className="flex h-full flex-col gap-2.5 p-5" label="Active timer">
         <div className="flex flex-wrap items-center gap-2">
           <Chip>
             <CompanyDot color={companyColor(companies[ci], Math.max(0, ci))} size={8} />
             {companies[ci]?.name ?? 'Company'}
           </Chip>
-          <span className="rounded-full bg-amber px-2.5 py-0.5 text-xs font-semibold text-on-fill">Paused at {last.endedAt ? timeOfDay(last.endedAt) : ''}</span>
+          <span className="rounded-chip bg-amber px-2 py-1 text-[11px] font-semibold text-on-fill">Paused at {last.endedAt ? timeOfDay(last.endedAt) : ''}</span>
         </div>
         <div>
-          <div className="font-head text-xl font-bold">{ctx.taskName ?? ctx.projectName}</div>
-          {ctx.taskName && <div className="text-sm text-text-2">{ctx.projectName}</div>}
+          <div className="text-[15px] font-semibold">
+            {ctx.taskName ?? ctx.projectName}
+            {ctx.taskName && <span className="font-normal text-text-3"> · in {ctx.projectName}</span>}
+          </div>
         </div>
-        <div className="num font-head text-[56px] leading-none font-extrabold tracking-[-0.03em] text-text-2">{clock(total)}</div>
+        <div className="num text-[44px] leading-none font-semibold tracking-[-0.02em] text-text-2">{clock(total)}</div>
         <span className="-mt-2 text-[13px] text-text-2">today on this {ctx.taskName ? 'task' : 'project'}; Resume carries on from here</span>
         <div className="flex flex-wrap gap-2">
-          <Button variant="primary" onClick={() => start({ projectId: last.projectId, taskId: last.taskId, kind: last.kind as 'work', revisionRoundId: last.revisionRoundId })}>
+          <Button variant="brand" onClick={() => start({ projectId: last.projectId, taskId: last.taskId, kind: last.kind as 'work', revisionRoundId: last.revisionRoundId })}>
             <Play size={15} aria-hidden="true" /> Resume
           </Button>
           {last.taskId && (
@@ -221,10 +235,10 @@ function ActiveTimer({ now }: { now: number }) {
 
   if (!t?.running || !t.runningContext) {
     return (
-      <Card className="flex h-full flex-col justify-center gap-2 p-7">
+      <Card className="flex h-full flex-col justify-center gap-1.5 p-5">
         <Label>Active timer</Label>
-        <span className="font-head text-xl font-bold">Nothing running</span>
-        <span className="text-sm text-text-2">Press play on a task below to start tracking.</span>
+        <span className="text-[17px] font-semibold">Nothing running</span>
+        <span className="text-[13px] text-text-3">Press play on a task below to start tracking.</span>
       </Card>
     );
   }
@@ -236,38 +250,40 @@ function ActiveTimer({ now }: { now: number }) {
   const used = ctx.priorMs + elapsed;
   const pct = est ? Math.min(100, (used / est) * 100) : null;
   return (
-    <Card className="flex flex-col gap-4 p-7" label="Active timer">
+    <Card className="flex h-full flex-col gap-2.5 p-5" label="Active timer">
       <div className="flex flex-wrap items-center gap-2">
         <Chip>
           <CompanyDot color={companyColor(companies[ci], Math.max(0, ci))} size={8} />
           {companies[ci]?.name ?? 'Company'}
         </Chip>
-        {ctx.hulyKey && <Chip>{ctx.hulyKey}</Chip>}
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-live px-2.5 py-0.5 text-xs font-semibold text-on-live">
+        <span className="inline-flex items-center gap-1.5 rounded-chip bg-accent px-2 py-1 text-[11px] font-semibold tracking-[0.02em] text-on-accent">
           <span className="mt-live-dot" aria-hidden="true" /> Running
         </span>
+        {ctx.hulyKey && <Tag tone="purple">{ctx.hulyKey}</Tag>}
       </div>
       <div>
-        <div className="font-head text-xl font-bold">{ctx.taskName ?? ctx.projectName}</div>
-        {ctx.taskName && <div className="text-sm text-text-2">{ctx.projectName}</div>}
+        <div className="text-[15px] font-semibold">
+          {ctx.taskName ?? ctx.projectName}
+          {ctx.taskName && <span className="font-normal text-text-3"> · in {ctx.projectName}</span>}
+        </div>
       </div>
-      <motion.div key={Math.floor(today / 60000)} initial={{ opacity: 0.7 }} animate={{ opacity: 1 }} className="num font-head text-[56px] leading-none font-extrabold tracking-[-0.03em]" title="Today on this task">
+      <motion.div key={Math.floor(today / 60000)} initial={{ opacity: 0.7 }} animate={{ opacity: 1 }} className="num text-[44px] leading-none font-semibold tracking-[-0.02em]" title="Today on this task">
         {clock(today)}
       </motion.div>
       {ctx.todayPriorMs > 0 && <span className="num -mt-2 text-[13px] text-text-2">today on this {ctx.taskName ? 'task' : 'project'} · this session {clock(elapsed)}</span>}
       {pct !== null && est !== null && (
         <>
-          <div className="h-2 rounded-full bg-bar" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Estimate used">
-            <motion.div className="h-2 rounded-full" style={{ background: used > est ? 'var(--mt-danger)' : 'var(--mt-accent)' }} initial={false} animate={{ width: `${pct}%` }} transition={{ type: 'spring', stiffness: 80, damping: 20 }} />
+          <div className="h-1.5 rounded-full bg-bar" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Estimate used">
+            <motion.div className="h-1.5 rounded-full" style={{ background: used > est ? 'var(--mt-coral)' : 'var(--mt-accent)' }} initial={false} animate={{ width: `${pct}%` }} transition={{ type: 'spring', stiffness: 80, damping: 20 }} />
           </div>
-          <div className="flex justify-between text-[13px] text-text-2">
-            <span className="num">{used <= est ? `${clock(est - used)} left` : `${clock(used - est)} over`}</span>
+          <div className="flex justify-between text-xs text-text-3">
+            <span className={`num ${used > est ? 'font-medium text-danger' : ''}`}>{used <= est ? `${clock(est - used)} left` : `${clock(used - est)} over`}</span>
             <span>estimate {duration(est)}</span>
           </div>
         </>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button variant="primary" onClick={() => stop.mutate({})}>
+        <Button variant="brand" onClick={() => stop.mutate({})}>
           <Pause size={15} aria-hidden="true" /> Pause
         </Button>
         {t.running.taskId && (
@@ -297,13 +313,13 @@ function FocusList({ title, tasks, emptyText }: { title: string; tasks: Task[]; 
   const doneCount = visible.filter((t) => statuses.get(t.statusId)?.isDone).length;
 
   return (
-    <Card className="px-5 pt-4 pb-2" label={title}>
-      <div className="flex items-center justify-between pb-2">
-        <span className="font-head text-[15px] font-bold">{title}</span>
-        {visible.length > 0 && <Chip>{`${doneCount} of ${visible.length} done`}</Chip>}
+    <Card className="pt-2 pb-1" label={title}>
+      <div className="flex items-center gap-2.5 px-5 py-2.5">
+        <span className="text-[15px] font-semibold">{title}</span>
+        {visible.length > 0 && <span className="text-[13px] text-text-3">{`${doneCount} of ${visible.length} done`}</span>}
       </div>
       {visible.length === 0 ? (
-        <div className="pb-3">
+        <div className="px-5 pb-4">
           <EmptyState title="All clear">{emptyText}</EmptyState>
         </div>
       ) : (
@@ -312,23 +328,33 @@ function FocusList({ title, tasks, emptyText }: { title: string; tasks: Task[]; 
             {visible.map((task) => {
               const project: ProjectSummary | undefined = projects.get(task.projectId);
               const status = statuses.get(task.statusId);
-              const ci = companies.findIndex((c) => c.id === project?.companyId);
               const isRunning = timer.data?.running?.taskId === task.id;
               const isDone = !!status?.isDone;
               return (
-                <motion.li key={task.id} layout initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="flex items-center gap-3 border-t border-divider py-2.5 text-sm">
-                  <CompanyDot color={companyColor(companies[ci], Math.max(0, ci))} />
-                  <span className={`min-w-0 flex-1 truncate ${isDone ? 'text-text-3 line-through' : ''}`}>{task.name}</span>
-                  <span className="hidden text-xs text-text-3 sm:inline">{project?.reportName ?? project?.name}</span>
-                  {task.hulyKey && <span className="hidden text-xs text-text-3 md:inline">{task.hulyKey}</span>}
+                <motion.li key={task.id} layout initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="flex items-center gap-3 border-t border-divider px-5 py-2 text-sm">
+                  <StatusRing color={status ? `var(--mt-st-${statusVar(status)})` : 'var(--mt-text-4)'} done={isDone} />
+                  <span className={`min-w-0 flex-1 truncate ${isDone ? 'text-text-3 line-through' : ''}`}>
+                    {task.name}
+                    <span className="text-text-3 no-underline"> · {project?.reportName ?? project?.name}</span>
+                  </span>
+                  {task.hulyKey && (
+                    <Tag tone="purple" className="hidden md:inline-flex">
+                      {task.hulyKey}
+                    </Tag>
+                  )}
                   <StatusChip status={status} />
+                  {task.dueDate && (
+                    <span className="hidden w-[70px] text-[13px] lg:inline" style={{ color: dueTone(new Date(task.dueDate + 'T00:00').getTime()) }}>
+                      {dueLabel(task.dueDate)}
+                    </span>
+                  )}
                   <span className="num w-14 text-right text-[13px] text-text-2">{task.estimateMinutes ? duration(task.estimateMinutes * MINUTE) : ''}</span>
                   {!isDone && (
                     <span className="flex gap-1.5">
-                      <Button size="sm" variant={isRunning ? 'soft' : 'ghost'} aria-label={`Start timer on ${task.name}`} disabled={isRunning} onClick={() => start({ projectId: task.projectId, taskId: task.id })}>
+                      <Button size="sm" variant={isRunning ? 'soft' : 'ghost'} className="w-[30px] !px-0" aria-label={`Start timer on ${task.name}`} disabled={isRunning} onClick={() => start({ projectId: task.projectId, taskId: task.id })}>
                         <Play size={14} aria-hidden="true" />
                       </Button>
-                      <Button size="sm" variant="ghost" aria-label={`Mark ${task.name} done`} onClick={() => complete.mutate({ id: task.id })}>
+                      <Button size="sm" variant="ghost" className="w-[30px] !px-0" aria-label={`Mark ${task.name} done`} onClick={() => complete.mutate({ id: task.id })}>
                         <Check size={14} aria-hidden="true" />
                       </Button>
                     </span>
@@ -352,14 +378,14 @@ function AfterWork({ summary }: { summary: WorkdaySummary }) {
   const copied = evening.data?.[0] ?? null;
   const stat = (value: string, label: string) => (
     <div>
-      <div className="num font-head text-[30px] font-extrabold">{value}</div>
-      <div className="text-[13px] text-text-2">{label}</div>
+      <div className="num text-[26px] font-semibold tracking-[-0.01em]">{value}</div>
+      <div className="text-[13px] text-text-3">{label}</div>
     </div>
   );
   return (
     <>
       <MakeUpReminder />
-      <Card className="flex flex-col gap-5 p-7">
+      <Card className="flex flex-col gap-4 p-6">
         <Label>
           Day complete · {timeOfDay(s.workday.checkInAt)} to {s.workday.checkOutAt ? timeOfDay(s.workday.checkOutAt) : '–'}
         </Label>
@@ -394,10 +420,11 @@ function AfterWork({ summary }: { summary: WorkdaySummary }) {
 function AfterCards({ workdayId }: { workdayId: string }) {
   const dash = useDashboardData();
   return (
-    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
       <CompletedTodayCard data={dash.data} />
       <TomorrowCard />
       <TodaysMessagesCard workdayId={workdayId} />
     </div>
   );
 }
+

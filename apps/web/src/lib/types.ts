@@ -151,6 +151,11 @@ export interface ProjectSummary {
   hulyUrl: string | null;
   totals: { total: number; direct: number };
   completion: { done: number; total: number; percent: number | null };
+  pinnedAt?: number | null;
+  /** Latest timer, task change or project edit. */
+  lastActiveAt?: number;
+  /** Tasks not done, rejected or archived. */
+  openTasks?: number;
 }
 
 export type ReportType = 'morning' | 'evening' | 'lunch_start' | 'lunch_end' | 'break_start' | 'break_end';

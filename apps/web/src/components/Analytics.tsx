@@ -91,7 +91,7 @@ export function Analytics() {
 
   return (
     <section aria-labelledby="analytics-title" className="flex flex-col gap-4">
-      <h2 id="analytics-title" className="m-0 font-head text-xl font-extrabold">
+      <h2 id="analytics-title" className="m-0 text-[17px] font-semibold">
         Hours
       </h2>
       {/* Filters: one row above the charts. */}
@@ -208,7 +208,7 @@ export function Analytics() {
 function Tile({ value, label }: { value: string; label: string }) {
   return (
     <Card as="div" className="flex flex-col gap-1 px-4 py-3.5">
-      <span className="num font-head text-[26px] leading-tight font-extrabold">{value}</span>
+      <span className="num text-[26px] leading-tight font-semibold">{value}</span>
       <span className="text-xs text-text-2">{label}</span>
     </Card>
   );
@@ -220,7 +220,7 @@ function ChartCard({ title, children, table, legend }: { title: string; children
   return (
     <Card className="flex flex-col gap-3 px-5 pt-4 pb-4" label={title}>
       <div className="flex items-center justify-between gap-2">
-        <h3 className="m-0 font-head text-[15px] font-bold">{title}</h3>
+        <h3 className="m-0 text-[15px] font-semibold">{title}</h3>
         <button type="button" aria-pressed={asTable} onClick={() => setAsTable(!asTable)} className="text-xs font-semibold text-accent-ink hover:underline">
           {asTable ? 'Show chart' : 'Show table'}
         </button>
@@ -483,7 +483,7 @@ function EstimateTable({ rows: sorted }: { rows: AnalyticsData['estimates']['tas
   if (!sorted.length) return null;
   return (
     <Card className="flex flex-col gap-2 px-5 pt-4 pb-4" label="Estimate vs actual">
-      <h3 className="m-0 font-head text-[15px] font-bold">Estimate vs actual (finished tasks)</h3>
+      <h3 className="m-0 text-[15px] font-semibold">Estimate vs actual (finished tasks)</h3>
       <DataTable
         head={['Task', 'Estimate', 'Actual', 'Difference']}
         rows={sorted.map((t) => [`${t.name} · ${t.projectName}`, duration(t.estimateMs), duration(t.actualMs), `${t.actualMs >= t.estimateMs ? '+' : '−'}${duration(Math.abs(t.actualMs - t.estimateMs))}`])}

@@ -130,7 +130,7 @@ export function Time() {
     <div className="mx-auto flex max-w-6xl flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="m-0 font-head text-[28px] font-extrabold tracking-[-0.02em]">Time</h1>
+          <h1 className="m-0 text-[22px] font-semibold tracking-[-0.01em]">Time</h1>
           <span className="text-sm text-text-2">
             {weekLabel} · tracked <span className="num font-semibold text-text">{duration(weekTracked)}</span>
           </span>
@@ -185,7 +185,7 @@ export function Time() {
           return (
             <Card key={day} className="px-5 pt-3 pb-1" label={new Date(day).toDateString()}>
               <div className="flex flex-wrap items-baseline justify-between gap-2 pb-2">
-                <span className="font-head font-bold">{new Date(day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+                <span className="font-bold">{new Date(day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
                 <span className="num text-sm text-text-2">
                   tracked <span className="font-semibold text-text">{duration(tracked)}</span>
                   {breaks > 0 && <> · lunch and breaks {duration(breaks)}</>}

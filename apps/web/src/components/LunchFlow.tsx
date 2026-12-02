@@ -140,7 +140,7 @@ export function LunchFlow() {
                 <Bell size={18} aria-hidden="true" />
               </span>
               <div>
-                <div className="font-head font-bold">Lunch in 10 minutes</div>
+                <div className="font-bold">Lunch in 10 minutes</div>
                 <div className="text-sm text-text-2">Wrap up what you are on. Lunch at {s ? formatHHMM(s.lunchSecondReminder) : ""}.</div>
               </div>
             </div>
@@ -164,7 +164,7 @@ export function LunchFlow() {
         </p>
         <div className="flex justify-end gap-2">
           <Button onClick={() => setFlag('prompt')}>Cancel</Button>
-          <Button variant="primary" onClick={() => void takeLunch()} disabled={startLunch.isPending}>
+          <Button variant="brand" onClick={() => void takeLunch()} disabled={startLunch.isPending}>
             Take lunch break
           </Button>
         </div>

@@ -665,7 +665,7 @@ function EndWorkday({ summary, onClose, onStartOver }: { summary: WorkdaySummary
   const candidates = [...(today.data ?? []), ...(week.data ?? []), ...(backlog.data ?? [])].filter((t, i, a) => a.findIndex((x) => x.id === t.id) === i && (!listed.has(t.id) || removedTasks.includes(t.id)));
   const stat = (value: string, label: string) => (
     <div>
-      <div className="num font-head text-[22px] font-extrabold">{value}</div>
+      <div className="num text-[22px] font-semibold">{value}</div>
       <div className="text-xs text-text-2">{label}</div>
     </div>
   );
@@ -754,9 +754,9 @@ function EndWorkday({ summary, onClose, onStartOver }: { summary: WorkdaySummary
           {outValid && (
             <div
               role="status"
-              className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-card px-5 py-4 ${balance >= 5 ? 'bg-mint text-on-fill' : short ? 'bg-amber text-on-fill' : 'bg-surface-2'}`}
+              className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-card px-5 py-4 ${balance >= 5 ? 'bg-[var(--mt-chip-done-bg)] text-[var(--mt-chip-done-fg)]' : short ? 'bg-[var(--mt-chip-revision-bg)] text-[var(--mt-chip-revision-fg)]' : 'bg-surface-2'}`}
             >
-              <span className="font-head text-xl font-extrabold">
+              <span className="text-[17px] font-semibold">
                 {balance >= 5 ? `You worked ${duration(balance * MINUTE)} extra today` : short ? `${duration(-balance * MINUTE)} short today` : 'Right on your hours today'}
               </span>
               <span className="text-sm">

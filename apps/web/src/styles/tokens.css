@@ -1,81 +1,132 @@
 /*
- * MonksTracker design tokens — Direction A, "Clean Studio".
- * White and its shades are the base; colour appears only as accents with a meaning.
- * Palette from designmonks.co. Contrast notes are for text on the matching surface.
+ * MonksTracker design tokens — styleguide v3.
+ * ClickUp's system (black rail, white cards on light grey, solid status pills, pastel tags,
+ * coloured due dates) in Designmonks colours, set in Inter.
+ * Contrast notes are for text on the matching surface.
  */
 
 :root,
 [data-theme='light'] {
   color-scheme: light;
 
-  /* Base: white and its shades */
-  --mt-canvas: #ffffff;
+  /* Chrome */
+  --mt-canvas: #fafafa;
   --mt-surface: #ffffff;
   --mt-surface-2: #fafafa;
+  --mt-hover: #f5f5f5;
   --mt-sunken: #f5f5f5;
   --mt-border: #e5e5e5;
   --mt-divider: #f0f0f0;
   --mt-text: #0a0a0a;
-  --mt-text-2: #525252; /* 7.8:1 */
+  --mt-text-2: #404040; /* 10:1 */
   --mt-text-3: #737373; /* 4.7:1 */
+  --mt-text-4: #a3a3a3; /* placeholders and empty values only */
 
-  /* Purple: the one strong accent (5.2:1 on white, white text on it 5.2:1) */
+  /* Ink: the primary button and the bulk bar */
+  --mt-ink: #0a0a0a;
+  --mt-on-ink: #fafafa;
+
+  /* Rail */
+  --mt-rail: #0a0a0a;
+  --mt-rail-fg: #a3a3a3;
+  --mt-rail-active: #262626;
+  --mt-rail-active-fg: #ffffff;
+
+  /* Designmonks purple (500 is the brand; white text on it 5.2:1) */
+  --mt-purple-50: #f2edff;
+  --mt-purple-100: #d7c4ff;
+  --mt-purple-200: #c3a7ff;
+  --mt-purple-300: #a87fff;
+  --mt-purple-400: #9766ff;
+  --mt-purple-500: #7d40ff;
+  --mt-purple-600: #723ae8;
+  --mt-purple-700: #592db5;
+  --mt-purple-800: #45238c;
+  --mt-purple-900: #351b6b;
+  --mt-purple-950: #241249;
+
   --mt-accent: #7d40ff;
   --mt-on-accent: #ffffff;
-  --mt-accent-ink: #7d40ff;
-  --mt-accent-strong: #592db5;
+  --mt-accent-ink: #592db5;
+  --mt-accent-strong: #45238c;
   --mt-accent-soft: #f2edff;
+  --mt-accent-line: #d7c4ff;
   --mt-nav-active-bg: #f2edff;
   --mt-nav-active-fg: #592db5;
   --mt-focus: 0 0 0 3px rgba(125, 64, 255, 0.35);
+  --mt-gradient: linear-gradient(135deg, #592db5, #7d40ff 45%, #ff6558 80%, #f7bb48);
 
-  /* Fill-only accents: always dark text on them */
-  --mt-mint: #2cfa92;
+  /* Fill accents (dark text on them) */
+  --mt-mint: #22c55e;
   --mt-lime: #d8ff84;
   --mt-amber: #f7bb48;
+  --mt-coral: #ff6558;
   --mt-on-fill: #0a0a0a;
-  --mt-danger: #dc2626;
-  --mt-danger-soft: #fee2e2;
+  --mt-danger: #c42b24;
+  --mt-danger-soft: #ffe9e7;
+  --mt-badge: #e5484d;
+  --mt-success: #167a4a;
 
-  /* Status chips (soft tints) */
-  --mt-chip-todo-bg: #f5f5f5;
-  --mt-chip-todo-fg: #525252;
-  --mt-chip-progress-bg: #f2edff;
-  --mt-chip-progress-fg: #592db5;
-  --mt-chip-review-bg: #fef9c3;
-  --mt-chip-review-fg: #854d0e;
-  --mt-chip-revision-bg: #f3ffd6;
-  --mt-chip-revision-fg: #4d6b00;
-  --mt-chip-done-bg: #eafff4;
-  --mt-chip-done-fg: #12693d;
-  --mt-chip-rejected-bg: #fee2e2;
-  --mt-chip-rejected-fg: #991b1b;
-  --mt-chip-hold-bg: #f5f5f5;
-  --mt-chip-hold-fg: #525252;
-  --mt-chip-blocked-bg: #fee2e2;
-  --mt-chip-blocked-fg: #b91c1c;
+  /* Status: solid pill / text on it / soft tint / text on tint / board column */
+  --mt-st-todo: #737373;       --mt-st-todo-on: #ffffff;       --mt-chip-todo-bg: #f5f5f5;      --mt-chip-todo-fg: #404040;      --mt-col-todo: #f7f7f7;
+  --mt-st-progress: #7d40ff;   --mt-st-progress-on: #ffffff;   --mt-chip-progress-bg: #f2edff;  --mt-chip-progress-fg: #592db5;  --mt-col-progress: #f8f5ff;
+  --mt-st-review: #1c6fb5;     --mt-st-review-on: #ffffff;     --mt-chip-review-bg: #e7f1fd;    --mt-chip-review-fg: #1c5f9e;    --mt-col-review: #f1f7fe;
+  --mt-st-revision: #f7bb48;   --mt-st-revision-on: #0a0a0a;   --mt-chip-revision-bg: #fff4dc;  --mt-chip-revision-fg: #92400e;  --mt-col-revision: #fffaef;
+  --mt-st-done: #167a4a;       --mt-st-done-on: #ffffff;       --mt-chip-done-bg: #e8f8ef;      --mt-chip-done-fg: #157a49;      --mt-col-done: #f2fbf6;
+  --mt-st-rejected: #ff6558;   --mt-st-rejected-on: #0a0a0a;   --mt-chip-rejected-bg: #ffe9e7;  --mt-chip-rejected-fg: #b42318;  --mt-col-rejected: #fff5f4;
+  --mt-st-hold: #d8ff84;       --mt-st-hold-on: #0a0a0a;       --mt-chip-hold-bg: #f1ffd6;      --mt-chip-hold-fg: #3f6212;      --mt-col-hold: #fbfff2;
+  --mt-st-blocked: #0a0a0a;    --mt-st-blocked-on: #fafafa;    --mt-chip-blocked-bg: #f5f5f5;   --mt-chip-blocked-fg: #0a0a0a;   --mt-col-blocked: #f7f7f7;
 
-  --mt-live-bg: #eafff4;
-  --mt-live-fg: #12693d;
+  /* Plan groups */
+  --mt-group-today: #7d40ff;
+  --mt-group-week: #1c6fb5;
+  --mt-group-backlog: #737373;
+
+  /* Pastel tags: bg / fg */
+  --mt-tag-purple-bg: #f2edff;  --mt-tag-purple-fg: #592db5;
+  --mt-tag-blue-bg: #e7f1fd;    --mt-tag-blue-fg: #1c5f9e;
+  --mt-tag-red-bg: #ffe9e7;     --mt-tag-red-fg: #b42318;
+  --mt-tag-lime-bg: #f1ffd6;    --mt-tag-lime-fg: #3f6212;
+  --mt-tag-amber-bg: #fff4dc;   --mt-tag-amber-fg: #92400e;
+  --mt-tag-pink-bg: #fce7f3;    --mt-tag-pink-fg: #9d174d;
+  --mt-tag-green-bg: #e8f8ef;   --mt-tag-green-fg: #157a49;
+  --mt-tag-grey-bg: #f5f5f5;    --mt-tag-grey-fg: #404040;
+
+  /* Due dates */
+  --mt-due-over: #c42b24;
+  --mt-due-today: #b45309;
+  --mt-due-tomorrow: #167a4a;
+  --mt-due-later: #525252;
+
+  /* Priority flags */
+  --mt-prio-urgent: #e5484d;
+  --mt-prio-high: #f7bb48;
+  --mt-prio-normal: #7d40ff;
+  --mt-prio-low: #a3a3a3;
+
+  --mt-live-bg: #e8f8ef;
+  --mt-live-fg: #157a49;
   --mt-bar: #f5f5f5;
 
-  /* Company colours (graphics only; 3:1 or more on white) */
+  /* Company colours (graphics only) */
   --mt-company-1: #7d40ff;
-  --mt-company-2: #188a50;
+  --mt-company-2: #3898ec;
 
   /* Shape */
-  --mt-radius-lg: 20px;
-  --mt-radius: 14px;
-  --mt-radius-sm: 10px;
-  --mt-shadow: none;
-  --mt-overlay: rgba(10, 10, 10, 0.32);
+  --mt-radius-lg: 16px;
+  --mt-radius: 12px;
+  --mt-radius-sm: 8px;
+  --mt-radius-xs: 6px;
+  --mt-shadow: 0 1px 2px rgba(10, 10, 10, 0.04);
+  --mt-shadow-pop: 0 12px 32px rgba(10, 10, 10, 0.16);
+  --mt-overlay: rgba(10, 10, 10, 0.36);
 
-  /* Type */
-  --mt-font-body: 'Outfit Variable', Outfit, Arial, sans-serif;
-  --mt-font-head: 'Red Hat Display Variable', 'Red Hat Display', Arial, sans-serif;
-  --mt-font-moment: 'Playfair Display', Georgia, serif;
+  /* Type: Inter only */
+  --mt-font-body: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  --mt-font-head: var(--mt-font-body);
+  --mt-font-moment: var(--mt-font-body);
 
-  /* Motion: expressive, but every animation honours "reduce motion" */
+  /* Motion: every animation honours "reduce motion" */
   --mt-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --mt-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --mt-dur-fast: 140ms;
@@ -86,60 +137,82 @@
   --mt-viz-1: #2a78d6; /* work */
   --mt-viz-2: #eb6834; /* revision */
   --mt-viz-3: #1baf7a; /* meeting (below 3:1 on white: always shown with a visible label) */
-  --mt-viz-pos: #2a78d6; /* time balance above expected */
-  --mt-viz-neg: #e34948; /* time balance below expected */
-  --mt-viz-bar: var(--mt-accent); /* single-series magnitude bars */
+  --mt-viz-pos: #2a78d6;
+  --mt-viz-neg: #e34948;
+  --mt-viz-bar: var(--mt-accent);
 }
 
+/* Dark, the ClickUp way: near-black chrome, the colours stay. */
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --mt-canvas: #0a0a0a;
-  --mt-surface: #171717;
-  --mt-surface-2: #1f1f1f;
-  --mt-sunken: #141414;
-  --mt-border: #2a2a2a;
-  --mt-divider: #232323;
-  --mt-text: #fafafa;
+  --mt-canvas: #111111;
+  --mt-surface: #1a1a1a;
+  --mt-surface-2: #202020;
+  --mt-hover: #262626;
+  --mt-sunken: #161616;
+  --mt-border: #2e2e2e;
+  --mt-divider: #262626;
+  --mt-text: #f5f5f5;
   --mt-text-2: #d4d4d4;
   --mt-text-3: #a3a3a3;
+  --mt-text-4: #737373;
+
+  --mt-ink: #f5f5f5;
+  --mt-on-ink: #0a0a0a;
+
+  --mt-rail: #000000;
+  --mt-rail-fg: #a3a3a3;
+  --mt-rail-active: #262626;
+  --mt-rail-active-fg: #ffffff;
 
   --mt-accent: #7d40ff;
   --mt-on-accent: #ffffff;
   --mt-accent-ink: #c3a7ff;
   --mt-accent-strong: #d7c4ff;
   --mt-accent-soft: #241249;
+  --mt-accent-line: #45238c;
   --mt-nav-active-bg: #241249;
   --mt-nav-active-fg: #d7c4ff;
   --mt-focus: 0 0 0 3px rgba(195, 167, 255, 0.45);
 
-  --mt-danger: #f87171;
-  --mt-danger-soft: #450a0a;
+  --mt-danger: #ff8a80;
+  --mt-danger-soft: #3d1210;
+  --mt-success: #4ade80;
 
-  --mt-chip-todo-bg: #262626;
-  --mt-chip-todo-fg: #d4d4d4;
-  --mt-chip-progress-bg: #241249;
-  --mt-chip-progress-fg: #d7c4ff;
-  --mt-chip-review-bg: #422006;
-  --mt-chip-review-fg: #fde047;
-  --mt-chip-revision-bg: #2a3a05;
-  --mt-chip-revision-fg: #d8ff84;
-  --mt-chip-done-bg: #0b4227;
-  --mt-chip-done-fg: #9efdcd;
-  --mt-chip-rejected-bg: #450a0a;
-  --mt-chip-rejected-fg: #fca5a5;
-  --mt-chip-hold-bg: #262626;
-  --mt-chip-hold-fg: #d4d4d4;
-  --mt-chip-blocked-bg: #450a0a;
-  --mt-chip-blocked-fg: #fca5a5;
+  --mt-chip-todo-bg: #262626;      --mt-chip-todo-fg: #d4d4d4;      --mt-col-todo: #161616;
+  --mt-chip-progress-bg: #241249;  --mt-chip-progress-fg: #d7c4ff;  --mt-col-progress: #17102b;
+  --mt-chip-review-bg: #0f2a45;    --mt-chip-review-fg: #9ccaf5;    --mt-col-review: #0e1a27;
+  --mt-chip-revision-bg: #3a2a08;  --mt-chip-revision-fg: #fcd581;  --mt-col-revision: #1f1808;
+  --mt-chip-done-bg: #0b3a24;      --mt-chip-done-fg: #86efac;      --mt-col-done: #0d1f16;
+  --mt-chip-rejected-bg: #3d1210;  --mt-chip-rejected-fg: #ffb4ab;  --mt-col-rejected: #22100f;
+  --mt-chip-hold-bg: #26330c;      --mt-chip-hold-fg: #d8ff84;      --mt-col-hold: #171d0b;
+  --mt-chip-blocked-bg: #262626;   --mt-chip-blocked-fg: #f5f5f5;   --mt-col-blocked: #161616;
+  --mt-st-blocked: #f5f5f5;        --mt-st-blocked-on: #0a0a0a;
 
-  --mt-live-bg: #0b4227;
-  --mt-live-fg: #9efdcd;
+  --mt-tag-purple-bg: #241249;  --mt-tag-purple-fg: #d7c4ff;
+  --mt-tag-blue-bg: #0f2a45;    --mt-tag-blue-fg: #9ccaf5;
+  --mt-tag-red-bg: #3d1210;     --mt-tag-red-fg: #ffb4ab;
+  --mt-tag-lime-bg: #26330c;    --mt-tag-lime-fg: #d8ff84;
+  --mt-tag-amber-bg: #3a2a08;   --mt-tag-amber-fg: #fcd581;
+  --mt-tag-pink-bg: #3b0f26;    --mt-tag-pink-fg: #f9a8d4;
+  --mt-tag-green-bg: #0b3a24;   --mt-tag-green-fg: #86efac;
+  --mt-tag-grey-bg: #262626;    --mt-tag-grey-fg: #d4d4d4;
+
+  --mt-due-over: #ff8a80;
+  --mt-due-today: #fbbf24;
+  --mt-due-tomorrow: #4ade80;
+  --mt-due-later: #d4d4d4;
+
+  --mt-live-bg: #0b3a24;
+  --mt-live-fg: #86efac;
   --mt-bar: #262626;
 
   --mt-company-1: #9766ff;
-  --mt-company-2: #2cfa92;
+  --mt-company-2: #5aaef2;
 
+  --mt-shadow: none;
+  --mt-shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.5);
   --mt-overlay: rgba(0, 0, 0, 0.6);
   --mt-viz-1: #3987e5;
   --mt-viz-2: #d95926;

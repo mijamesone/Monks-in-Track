@@ -1,7 +1,8 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ExternalLink, Plus } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { takePendingNewProject } from '../components/Sidebar.tsx';
 import { Dialog } from '../components/Dialog.tsx';
 import { EstimateInput } from '../components/EstimatePicker.tsx';
 import { clearDrafts, useDraftState } from '../lib/drafts.ts';
@@ -20,7 +21,12 @@ export function Projects() {
   const [view, setView] = useState<'list' | 'board'>('list');
   const [archived, setArchived] = useState(false);
   const [search, setSearch] = useState('');
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(takePendingNewProject);
+  useEffect(() => {
+    const open = () => (takePendingNewProject(), setCreating(true));
+    window.addEventListener('mt:new-project', open);
+    return () => window.removeEventListener('mt:new-project', open);
+  }, []);
   const projects = useQuery({
     queryKey: ['projects', 'page', companyId, archived],
     queryFn: () => api<ProjectDetail[]>(`/api/projects?${new URLSearchParams({ ...(companyId !== 'all' ? { companyId } : {}), ...(archived ? { archived: '1' } : {}) })}`),
@@ -36,7 +42,7 @@ export function Projects() {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="m-0 font-head text-[28px] font-extrabold tracking-[-0.02em]">Projects</h1>
+        <h1 className="m-0 text-[22px] font-semibold tracking-[-0.01em]">Projects</h1>
         <div className="flex flex-wrap items-center gap-2">
           <div role="group" aria-label="View" className="flex rounded-field border border-line p-0.5">
             {(['list', 'board'] as const).map((v) => (
@@ -91,7 +97,7 @@ export function Projects() {
                 <Card key={company.id} className="overflow-hidden" label={company.name}>
                   <div className="flex items-center gap-2 border-b border-divider px-5 py-3">
                     <CompanyDot color={companyColor(company, ci)} />
-                    <span className="font-head font-bold">{company.name}</span>
+                    <span className="font-bold">{company.name}</span>
                     <Chip>{rows.length}</Chip>
                   </div>
                   <ul className="m-0 list-none p-0">

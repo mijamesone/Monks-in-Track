@@ -62,7 +62,7 @@ export function ProjectDetail() {
       <Card className="flex flex-col gap-5 p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex min-w-0 flex-col gap-2">
-            <h1 className="m-0 font-head text-[30px] leading-tight font-extrabold tracking-[-0.02em]">{p.name}</h1>
+            <h1 className="m-0 text-[30px] leading-tight font-semibold tracking-[-0.02em]">{p.name}</h1>
             <div className="flex flex-wrap items-center gap-2">
               <Chip>
                 <CompanyDot color={companyColor(companies[ci], Math.max(0, ci))} size={8} />
@@ -74,7 +74,7 @@ export function ProjectDetail() {
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="primary" onClick={() => start({ projectId: p.id, taskId: null })} disabled={!!p.archivedAt}>
+            <Button variant="brand" onClick={() => start({ projectId: p.id, taskId: null })} disabled={!!p.archivedAt}>
               <Play size={15} aria-hidden="true" /> Track project time
             </Button>
             {p.hulyUrl && (
@@ -139,7 +139,7 @@ function Stat({ value, label, children, danger }: { value: string; label: string
     <div className="flex items-center gap-3">
       {children}
       <div>
-        <div className={`num font-head text-[26px] font-extrabold ${danger ? 'text-danger' : ''}`}>{value}</div>
+        <div className={`num text-[26px] font-semibold ${danger ? 'text-danger' : ''}`}>{value}</div>
         <div className="text-[13px] text-text-2">{label}</div>
       </div>
     </div>
@@ -278,7 +278,7 @@ function TaskTree({ project }: { project: Project }) {
                       aria-checked={done}
                       aria-label={`Done: ${n.task.name}`}
                       onClick={() => toggleDone(n)}
-                      className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[6px] border transition-colors ${done ? 'border-mint bg-mint text-on-fill' : 'border-line hover:border-accent'}`}
+                      className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[6px] border transition-colors ${done ? 'border-success bg-success text-white' : 'border-line hover:border-accent'}`}
                     >
                       {done && (
                         <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 18 }}>
@@ -613,19 +613,19 @@ function TimeTab({ project }: { project: Project }) {
       <Card className="grid grid-cols-2 gap-4 p-5 md:grid-cols-4">
         <div>
           <Label>Project-level</Label>
-          <div className="num font-head text-xl font-bold">{duration(project.totals.direct)}</div>
+          <div className="num text-xl font-bold">{duration(project.totals.direct)}</div>
         </div>
         <div>
           <Label>On tasks</Label>
-          <div className="num font-head text-xl font-bold">{duration(project.totals.total - project.totals.direct)}</div>
+          <div className="num text-xl font-bold">{duration(project.totals.total - project.totals.direct)}</div>
         </div>
         <div>
           <Label>Revisions</Label>
-          <div className="num font-head text-xl font-bold">{duration(project.totals.revision)}</div>
+          <div className="num text-xl font-bold">{duration(project.totals.revision)}</div>
         </div>
         <div>
           <Label>Total</Label>
-          <div className="num font-head text-xl font-bold">{duration(project.totals.total)}</div>
+          <div className="num text-xl font-bold">{duration(project.totals.total)}</div>
         </div>
       </Card>
       {(entries.data ?? []).length === 0 ? (
@@ -634,7 +634,7 @@ function TimeTab({ project }: { project: Project }) {
         [...byDay.entries()].map(([day, list]) => (
           <Card key={day} className="px-5 py-3" label={day}>
             <div className="flex justify-between pb-1">
-              <span className="font-head font-bold">{day}</span>
+              <span className="font-bold">{day}</span>
               <span className="num text-sm text-text-2">{duration(list.reduce((s, e) => s + ((e.endedAt ?? Date.now()) - e.startedAt), 0))}</span>
             </div>
             {list.map((e) => (

@@ -22,7 +22,7 @@ export function Settings() {
   const [section, setSection] = useState<Section>('companies');
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-5">
-      <h1 className="m-0 font-head text-[28px] font-extrabold tracking-[-0.02em]">Settings</h1>
+      <h1 className="m-0 text-[22px] font-semibold tracking-[-0.01em]">Settings</h1>
       <div className="flex flex-col gap-5 md:flex-row">
         <nav aria-label="Settings sections" className="flex shrink-0 flex-row flex-wrap gap-1 md:w-56 md:flex-col">
           {SECTIONS.map((s) => (

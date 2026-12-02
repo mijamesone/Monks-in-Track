@@ -49,6 +49,7 @@ export const mapProject = (r: Row) => ({
   createdAt: Number(r.created_at),
   updatedAt: Number(r.updated_at),
   archivedAt: n(r.archived_at),
+  pinnedAt: n(r.pinned_at),
 });
 export type Project = ReturnType<typeof mapProject>;
 

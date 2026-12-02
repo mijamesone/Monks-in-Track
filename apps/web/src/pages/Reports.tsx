@@ -32,13 +32,13 @@ export function Reports() {
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
-      <h1 className="m-0 font-head text-[28px] font-extrabold tracking-[-0.02em]">Reports</h1>
+      <h1 className="m-0 text-[22px] font-semibold tracking-[-0.01em]">Reports</h1>
       <Analytics />
 
       <section aria-labelledby="history-title" className="flex flex-col gap-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 id="history-title" className="m-0 font-head text-xl font-extrabold">
+            <h2 id="history-title" className="m-0 text-[17px] font-semibold">
               Message history
             </h2>
             <p className="m-0 text-sm text-text-2">Every message you copied, exactly as you copied it. Saved messages cannot be changed.</p>

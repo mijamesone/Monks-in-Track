@@ -1,6 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { Check, ChevronDown, Clock, Coffee, ExternalLink, Pause, Play, RotateCcw, Undo2, Utensils } from 'lucide-react';
+import { useRouterState } from '@tanstack/react-router';
+import { SearchBox } from './Search.tsx';
 import { BackMessageDialog, BreakDialog, startMessageCopied } from './Breaks.tsx';
 import { EditStartDialog, RevisionDialog } from './TimerTools.tsx';
 import { useStartTimer } from '../lib/actions.ts';
@@ -8,8 +10,26 @@ import { clock, duration, timeOfDay, MINUTE } from '../lib/format.ts';
 import { useAction, useCatalog, useNow, useTimer, useWorkday } from '../lib/queries.ts';
 import { Button, Chip, CompanyDot, companyColor } from './ui.tsx';
 
-/** The bar pinned above every screen: workday state, the running timer and its controls. */
+const TITLES: Record<string, string> = {
+  '': 'Home',
+  plan: 'Plan',
+  projects: 'Projects',
+  time: 'Time',
+  calendar: 'Calendar',
+  notes: 'Notes',
+  reports: 'Reports',
+  settings: 'Settings',
+};
+
+const iconBtn =
+  'inline-flex h-[26px] min-w-[26px] items-center justify-center gap-1 rounded-[6px] px-1.5 text-[12px] font-medium text-accent-ink transition-colors hover:bg-[var(--mt-accent-line)]';
+
+/**
+ * The top bar (Option A): page title, workday chip, search (Ctrl K), the timer chip with its controls, and Break.
+ */
 export function TimerBar() {
+  const section = useRouterState({ select: (s) => s.location.pathname.split('/')[1] ?? '' });
+  const title = TITLES[section] ?? 'MonksTracker';
   const timer = useTimer();
   const workday = useWorkday();
   const catalog = useCatalog();
@@ -45,11 +65,9 @@ export function TimerBar() {
 
   const workdayOpen = !!wd && !wd.workday.checkOutAt;
   const breakButtons = workdayOpen && !t?.break && (
-    <span className="ml-auto flex gap-2">
-      <Button size="sm" variant="ghost" onClick={() => setBreakMenu(true)} aria-label="Take a break" title="Lunch or a short break">
-        <Coffee size={15} aria-hidden="true" /> Break <ChevronDown size={13} aria-hidden="true" />
-      </Button>
-    </span>
+    <Button size="sm" variant="ghost" className="min-h-[34px]" onClick={() => setBreakMenu(true)} aria-label="Take a break" title="Lunch or a short break">
+      <Coffee size={15} aria-hidden="true" /> Break <ChevronDown size={13} aria-hidden="true" />
+    </Button>
   );
   const backToWork = async () => {
     const b = t?.break;
@@ -63,9 +81,9 @@ export function TimerBar() {
       : `Working since ${timeOfDay(wd.workday.checkInAt)}`;
 
   return (
-    <header className="mt-themed sticky top-0 z-10 border-b border-line bg-surface/95 backdrop-blur">
+    <header className="mt-themed sticky top-0 z-20 border-b border-line bg-surface">
       {t?.review && (
-        <div role="alert" className="flex flex-wrap items-center gap-3 bg-amber px-6 py-2.5 text-sm text-on-fill">
+        <div role="alert" className="flex flex-wrap items-center gap-3 bg-amber px-5 py-2.5 text-sm text-on-fill">
           <span className="font-semibold">
             {t.review.reason === 'unattended_gap'
               ? `The timer kept running while you were away (${duration(t.review.unattendedMs)} since ${timeOfDay(t.review.lastSeenAt)}).`
@@ -81,18 +99,26 @@ export function TimerBar() {
           </span>
         </div>
       )}
-      <div className="flex min-h-[60px] flex-wrap items-center gap-3 px-6 py-2.5">
+      <div className="flex min-h-[54px] flex-wrap items-center gap-x-3 gap-y-2 px-5 py-2.5">
+        <span className="text-sm font-semibold">{title}</span>
         <Chip>{workdayChip}</Chip>
+        <SearchBox />
         <AnimatePresence mode="wait" initial={false}>
           {t?.break ? (
-            <motion.div key="break" className="flex items-center gap-3" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}>
+            <motion.div
+              key="break"
+              className="flex flex-wrap items-center gap-2 rounded-field border border-[var(--mt-chip-revision-bg)] bg-[var(--mt-col-revision)] py-1 pr-1 pl-2.5"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+            >
               {t.break.kind === 'lunch' ? <Utensils size={18} aria-hidden="true" className="text-text-2" /> : <Coffee size={18} aria-hidden="true" className="text-text-2" />}
               <span className="text-sm font-semibold" title={t.break.note ?? undefined}>
                 {t.break.kind === 'lunch' ? 'On lunch' : 'On a break'}
               </span>
-              <span className="num font-head text-[17px] font-extrabold">{clock(now - t.break.startedAt)}</span>
+              <span className="num text-sm font-semibold">{clock(now - t.break.startedAt)}</span>
               {t.breakPlannedEnd && <span className="num text-[13px] text-text-2">until {timeOfDay(t.breakPlannedEnd)}</span>}
-              <Button size="sm" variant="primary" onClick={() => void backToWork()} disabled={endBreak.isPending}>
+              <Button size="sm" variant="brand" onClick={() => void backToWork()} disabled={endBreak.isPending}>
                 {t.resumeContext ? `Back to ${t.resumeContext.taskName ?? t.resumeContext.projectName}` : 'Back to work'}
               </Button>
               <Button size="sm" onClick={() => extend.mutate({ minutes: 5 })} disabled={extend.isPending} aria-label="Extend the break by 5 minutes">
@@ -106,58 +132,71 @@ export function TimerBar() {
               </Button>
             </motion.div>
           ) : running && ctx ? (
-            <motion.div key={`run-${running.id}`} className="flex min-w-0 flex-1 items-center gap-3" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}>
+            <motion.div
+              key={`run-${running.id}`}
+              role="group"
+              aria-label="Running timer"
+              className="flex min-w-0 items-center gap-2 rounded-field border border-accent-line bg-accent-soft py-1 pr-1 pl-2.5 text-text"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+            >
               <span className="mt-live-dot" aria-hidden="true" />
-              <CompanyDot color={companyColor(companies[companyIndex], Math.max(0, companyIndex))} />
-              <span className="min-w-0 shrink truncate text-sm font-semibold" title={[ctx.projectName, ctx.taskName].filter(Boolean).join(' › ')}>
-                {ctx.projectName}
-                {ctx.taskName && <span className="text-text-2"> › {ctx.taskName}</span>}
-                {running.kind === 'revision' && ctx.revision && <span className="text-accent-ink"> · Revision {ctx.revision.number}</span>}
+              <span className="max-w-[200px] min-w-0 shrink truncate text-[13px] text-accent-ink" title={[ctx.projectName, ctx.taskName].filter(Boolean).join(' › ')}>
+                {ctx.taskName ?? ctx.projectName}
+                {ctx.taskName && <span className="opacity-75"> · {ctx.projectName}</span>}
+                {running.kind === 'revision' && ctx.revision && <span> · Revision {ctx.revision.number}</span>}
               </span>
-              <span className="num shrink-0 font-head text-[19px] font-extrabold tracking-[-0.02em]" title="Today on this task">
+              <span className="num shrink-0 text-sm font-semibold text-text" title="Today on this task">
                 {clock(todayTotal)}
               </span>
-              {(ctx.todayPriorMs ?? 0) > 0 && <span className="num hidden shrink-0 text-[12px] text-text-3 lg:inline">this session {clock(elapsed)}</span>}
+              {(ctx.todayPriorMs ?? 0) > 0 && <span className="num hidden shrink-0 text-[12px] text-text-3 2xl:inline">this session {clock(elapsed)}</span>}
               {left !== null && (
-                <span className={`num shrink-0 text-[13px] ${left < 0 ? 'font-semibold text-danger' : 'text-text-2'}`}>
+                <span className={`num shrink-0 text-[12px] ${left < 0 ? 'font-semibold text-danger' : 'text-text-3'}`}>
                   {left >= 0 ? `${clock(left)} left` : `${clock(-left)} over`}
                 </span>
               )}
-              <span className="flex shrink-0 gap-2">
-                <Button size="sm" variant="primary" onClick={() => stop.mutate({})} aria-label="Pause timer">
-                  <Pause size={15} aria-hidden="true" /> Pause
-                </Button>
+              <span className="flex shrink-0 items-center gap-0.5">
                 {running.taskId && (
-                  <Button size="sm" variant="done" onClick={() => complete.mutate({ id: running.taskId! })}>
-                    <Check size={15} aria-hidden="true" /> Done
-                  </Button>
+                  <button type="button" className={iconBtn} onClick={() => complete.mutate({ id: running.taskId! })} aria-label="Done" title="Mark the task done">
+                    <Check size={14} aria-hidden="true" />
+                  </button>
                 )}
-                <Button size="sm" variant={running.kind === 'revision' ? 'soft' : 'ghost'} onClick={() => setRevision(true)} aria-label="Revision mode" title="Revision mode">
-                  <RotateCcw size={14} aria-hidden="true" /> {running.kind === 'revision' ? 'Revision on' : ''}
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => setEditing(true)} aria-label="Edit start time">
-                  <Clock size={14} aria-hidden="true" /> {timeOfDay(running.startedAt)}
-                </Button>
+                <button type="button" className={`${iconBtn} ${running.kind === 'revision' ? 'bg-[var(--mt-accent-line)]' : ''}`} onClick={() => setRevision(true)} aria-label="Revision mode" title="Revision mode">
+                  <RotateCcw size={13} aria-hidden="true" /> {running.kind === 'revision' ? 'Revision on' : ''}
+                </button>
+                <button type="button" className={iconBtn} onClick={() => setEditing(true)} aria-label="Edit start time" title={`Started at ${timeOfDay(running.startedAt)}`}>
+                  <Clock size={13} aria-hidden="true" />
+                </button>
                 {ctx.hulyUrl && (
-                  <a href={ctx.hulyUrl} target="_blank" rel="noreferrer" aria-label="Open in Huly" title="Open in Huly" className="inline-flex min-h-8 items-center gap-1.5 rounded-field border border-line px-2.5 text-[13px] font-semibold text-text hover:bg-surface-2">
-                    <ExternalLink size={14} aria-hidden="true" />
+                  <a href={ctx.hulyUrl} target="_blank" rel="noreferrer" aria-label="Open in Huly" title="Open in Huly" className={iconBtn}>
+                    <ExternalLink size={13} aria-hidden="true" />
                   </a>
                 )}
+                <button
+                  type="button"
+                  onClick={() => stop.mutate({})}
+                  aria-label="Pause timer"
+                  title="Pause"
+                  className="ml-0.5 inline-flex h-[26px] w-[26px] items-center justify-center rounded-[6px] bg-accent text-on-accent hover:bg-[var(--mt-purple-600)]"
+                >
+                  <Pause size={12} strokeWidth={3} aria-hidden="true" />
+                </button>
               </span>
             </motion.div>
           ) : (
-            <motion.div key="idle" className="flex items-center gap-3" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}>
+            <motion.div key="idle" className="flex items-center gap-2" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}>
               {t?.paused && last && lastCtx ? (
                 <>
-                  <span className="rounded-full bg-amber px-2.5 py-0.5 text-xs font-semibold text-on-fill">Paused</span>
-                  <span className="min-w-0 truncate text-sm font-semibold">
+                  <span className="rounded-chip bg-amber px-2 py-0.5 text-[11px] font-semibold text-on-fill uppercase">Paused</span>
+                  <span className="max-w-[220px] min-w-0 truncate text-[13px] font-medium">
                     {lastCtx.projectName}
                     {lastCtx.taskName && <span className="text-text-2"> › {lastCtx.taskName}</span>}
                   </span>
-                  <span className="num font-head text-[19px] font-extrabold tracking-[-0.02em] text-text-2" title="Today on this task">
+                  <span className="num text-sm font-semibold text-text-2" title="Today on this task">
                     {clock(pausedTotal)}
                   </span>
-                  <Button size="sm" variant="primary" onClick={() => start({ projectId: last.projectId, taskId: last.taskId, kind: last.kind as 'work', revisionRoundId: last.revisionRoundId })}>
+                  <Button size="sm" variant="brand" onClick={() => start({ projectId: last.projectId, taskId: last.taskId, kind: last.kind as 'work', revisionRoundId: last.revisionRoundId })}>
                     <Play size={15} aria-hidden="true" /> Resume
                   </Button>
                   {last.taskId && (
@@ -177,7 +216,7 @@ export function TimerBar() {
                   <Play size={15} aria-hidden="true" /> Resume {t.lastStoppedContext.taskName ?? t.lastStoppedContext.projectName}
                 </Button>
               ) : (
-                <span className="text-sm text-text-2">No timer running. Start one from Today's focus.</span>
+                <span className="text-[13px] text-text-3">No timer running</span>
               )}
             </motion.div>
           )}

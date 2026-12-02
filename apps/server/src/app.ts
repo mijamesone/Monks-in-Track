@@ -49,7 +49,13 @@ const projectFields = {
   notes: nullableText.optional(),
 };
 const projectCreate = z.object({ companyId: id, name: z.string().min(1).max(200), ...projectFields });
-const projectPatch = z.object({ companyId: id.optional(), name: z.string().min(1).max(200).optional(), archived: z.boolean().optional(), ...projectFields });
+const projectPatch = z.object({
+  companyId: id.optional(),
+  name: z.string().min(1).max(200).optional(),
+  archived: z.boolean().optional(),
+  pinned: z.boolean().optional(),
+  ...projectFields,
+});
 const taskFields = {
   description: nullableText.optional(),
   statusId: id.optional(),

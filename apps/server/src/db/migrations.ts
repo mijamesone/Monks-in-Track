@@ -281,4 +281,8 @@ export const MIGRATIONS: readonly string[] = [
   -- Last time you changed a task (status, name, estimate, subtasks…). Moving it between plan columns does not count.
   ALTER TABLE tasks ADD COLUMN touched_at INTEGER;
   `,
+  // 3 · version 0.4.0: pinned projects at the top of the sidebar.
+  `
+  ALTER TABLE projects ADD COLUMN pinned_at INTEGER;
+  `,
 ];

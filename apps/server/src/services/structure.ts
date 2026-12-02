@@ -199,7 +199,7 @@ export function getProjectRow(ctx: Ctx, id: string): Project {
 export function updateProject(
   ctx: Ctx,
   id: string,
-  patch: Partial<ProjectInput> & { archived?: boolean },
+  patch: Partial<ProjectInput> & { archived?: boolean; pinned?: boolean },
 ): Project {
   getProjectRow(ctx, id);
   const sets: string[] = [];
@@ -222,6 +222,10 @@ export function updateProject(
   if (patch.archived !== undefined) {
     sets.push('archived_at = ?');
     values.push(patch.archived ? ctx.now() : null);
+  }
+  if (patch.pinned !== undefined) {
+    // Pinning is placement, not an edit: it does not change updated_at.
+    ctx.db.prepare(`UPDATE projects SET pinned_at = ? WHERE id = ?`).run(patch.pinned ? ctx.now() : null, id);
   }
   if (sets.length) {
     sets.push('updated_at = ?');
@@ -249,6 +253,13 @@ export function getProject(ctx: Ctx, id: string) {
   const statuses = new Map(listStatuses(ctx).map((s) => [s.id, s]));
   const tasks = projectTasks(ctx, id, true);
   const totals = projectTotals(id, projectEntries(ctx, id), now);
+  const lastEntry = ctx.db.prepare(`SELECT MAX(started_at) AS at FROM time_entries WHERE project_id = ?`).get(id) as { at: number | null };
+  const lastTouch = ctx.db.prepare(`SELECT MAX(COALESCE(touched_at, created_at)) AS at FROM tasks WHERE project_id = ?`).get(id) as { at: number | null };
+  // Most recent sign of work: a timer, a task change, or the project itself. Sorts the sidebar's "top 5".
+  const lastActiveAt = Math.max(Number(lastEntry.at ?? 0), Number(lastTouch.at ?? 0), project.updatedAt);
+  const openTasks = tasks.filter(
+    (t) => t.archivedAt === null && !(statuses.get(t.statusId)?.isDone ?? false) && !(statuses.get(t.statusId)?.isRejected ?? false),
+  ).length;
   const taskEstimateMinutes = tasks
     .filter((t) => t.parentId === null && t.archivedAt === null)
     .reduce((sum, t) => sum + (t.estimateMinutes ?? 0), 0);
@@ -257,6 +268,8 @@ export function getProject(ctx: Ctx, id: string) {
     totals,
     estimate: compareEstimate(project.estimateMinutes === null ? null : project.estimateMinutes * MINUTE, totals.total),
     taskEstimateMinutes,
+    lastActiveAt,
+    openTasks,
     completion: completion(
       tasks.map((t) => ({
         id: t.id,

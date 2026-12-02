@@ -3,7 +3,7 @@ import { MotionConfig, motion } from 'motion/react';
 import { setClockStyle } from '../lib/format.ts';
 import { useCatalog, useHeartbeat, useTimer } from '../lib/queries.ts';
 import { useTimeOfDayTheme } from '../lib/theme.ts';
-import { Sidebar } from './Sidebar.tsx';
+import { Rail, Sidebar } from './Sidebar.tsx';
 import { LunchFlow } from './LunchFlow.tsx';
 import { QuickAdd } from './QuickAdd.tsx';
 import { useEffect } from 'react';
@@ -28,11 +28,12 @@ export function AppShell() {
     <MotionConfig reducedMotion="user">
       <WorkdayFlowsProvider>
       <div className="flex min-h-full bg-canvas">
+        <Rail />
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <TimerBar />
           {offline && (
-            <div role="alert" className="mx-6 mt-4 rounded-card bg-danger-soft px-4 py-3 text-sm text-danger">
+            <div role="alert" className="mx-7 mt-4 rounded-card bg-danger-soft px-4 py-3 text-sm text-danger">
               Cannot reach the MonksTracker server on this computer. Your data is safe; start the server and this page reconnects by itself.
             </div>
           )}
@@ -40,7 +41,7 @@ export function AppShell() {
               mount it a second time, losing anything typed in the first moments. */}
           <motion.main
             key={path}
-            className="min-w-0 flex-1 px-6 py-6 lg:px-8"
+            className="min-w-0 flex-1 px-5 py-6 lg:px-7"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0, transition: { duration: 0.32, ease: [0.16, 1, 0.3, 1] } }}
           >

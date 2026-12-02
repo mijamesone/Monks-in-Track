@@ -112,7 +112,7 @@ export function Plan() {
     <div className="mx-auto flex max-w-[1400px] flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h1 className="m-0 font-head text-[28px] font-extrabold tracking-[-0.02em]">Plan</h1>
+          <h1 className="m-0 text-[22px] font-semibold tracking-[-0.01em]">Plan</h1>
           <p className="m-0 text-sm text-text-2">Drag tasks between columns, or select several and move them together. The top of Today is your first focus.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -191,7 +191,7 @@ export function Plan() {
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 px-1 pb-1">
-                  <h2 className="m-0 font-head text-[15px] font-bold">
+                  <h2 className="m-0 text-[15px] font-semibold">
                     {c.title} <span className="num font-medium text-text-3">{tasks.filter(isOpen).length}</span>
                   </h2>
                   <span className="num text-xs text-text-2">{est ? duration(est * MINUTE) : ''}</span>

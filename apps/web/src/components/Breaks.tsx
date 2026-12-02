@@ -105,12 +105,12 @@ export function BreakDialog({ open, onClose }: { open: boolean; onClose: () => v
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <button type="button" onClick={() => void begin('lunch', false)} disabled={start.isPending} className="flex flex-col items-start gap-1.5 rounded-card border border-line p-4 text-left hover:border-accent disabled:opacity-50">
             <Utensils size={20} aria-hidden="true" className="text-accent-ink" />
-            <span className="font-head font-bold">Lunch break</span>
+            <span className="font-bold">Lunch break</span>
             <span className="text-sm text-text-2">{timer.data?.lunchTaken ? `Had ${minutesText(Math.round((timer.data.lunchTodayMs ?? 0) / 60_000))} of lunch today · take more` : `${minutesText(lunchMinutes)}, with "${BREAK_MESSAGES.lunchStart}"`}</span>
           </button>
           <button type="button" onClick={() => setStep('length')} className="flex flex-col items-start gap-1.5 rounded-card border border-line p-4 text-left hover:border-accent">
             <Coffee size={20} aria-hidden="true" className="text-accent-ink" />
-            <span className="font-head font-bold">Short break</span>
+            <span className="font-bold">Short break</span>
             <span className="text-sm text-text-2">Choose how long, then the reason.</span>
           </button>
         </div>
