@@ -5,6 +5,7 @@
 import { localDayKey } from '@monkstracker/core';
 import type { Ctx } from '../lib/context.ts';
 import { backupNow } from './backup.ts';
+import { googleStatus, syncMeetings } from './google.ts';
 import { getSettings } from './structure.ts';
 
 /**
@@ -42,11 +43,17 @@ export async function runDueJobs(ctx: Ctx): Promise<{ backedUp: string | null; e
 
 export function startScheduler(ctx: Ctx, everyMs = 60_000): () => void {
   let running = false;
+  let lastSync = 0;
   const tick = async () => {
     if (running) return;
     running = true;
     try {
       await runDueJobs(ctx);
+      // Google Calendar: read meetings every 10 minutes while connected.
+      if (ctx.now() - lastSync >= 10 * 60_000 && googleStatus(ctx).connected) {
+        lastSync = ctx.now();
+        await syncMeetings(ctx).catch(() => undefined);
+      }
     } finally {
       running = false;
     }

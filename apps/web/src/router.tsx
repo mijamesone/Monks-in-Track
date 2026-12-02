@@ -40,7 +40,12 @@ const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: '/calendar', component: Calendar }),
   createRoute({ getParentRoute: () => rootRoute, path: '/notes', component: Notes }),
   createRoute({ getParentRoute: () => rootRoute, path: '/reports', component: Reports }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/settings', component: Settings }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/settings',
+    component: Settings,
+    validateSearch: (s: Record<string, unknown>): { section?: string } => ({ section: typeof s.section === 'string' ? s.section : undefined }),
+  }),
 ]);
 
 export const router = createRouter({ routeTree, defaultPreload: 'intent' });

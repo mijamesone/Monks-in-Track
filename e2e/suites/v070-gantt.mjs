@@ -55,11 +55,20 @@ export default async function ({ page, api, base, step, shot }) {
     await page.getByRole('tab', { name: 'timeline' }).click();
     const hint = row.getByText('No dates · click a day');
     await hint.waitFor({ timeout: 5000 });
-    const box = await hint.boundingBox();
-    // The hint sits just after today's column; click the day it starts in.
-    await page.mouse.click(box.x + 2, box.y + box.height / 2);
-    await page.waitForTimeout(800);
-    const t = (await api(`/api/projects/${dm.id}/tasks`)).find((x) => x.id === responsive.id);
+    // Let the timeline finish scrolling to today before measuring.
+    await page.waitForTimeout(600);
+    let t;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const box = await hint.boundingBox();
+      // The hint sits just after today's column; click the day it starts in.
+      await page.mouse.click(box.x + 2, box.y + box.height / 2);
+      for (let i = 0; i < 10; i++) {
+        await page.waitForTimeout(200);
+        t = (await api(`/api/projects/${dm.id}/tasks`)).find((x) => x.id === responsive.id);
+        if (t.startDate) break;
+      }
+      if (t.startDate) break;
+    }
     if (!t.startDate || t.startDate !== t.dueDate) throw new Error(`dates ${t.startDate} – ${t.dueDate}`);
   });
 

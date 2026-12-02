@@ -11,6 +11,8 @@ export interface TimerTarget {
   taskId: string | null;
   kind: EntryKind;
   revisionRoundId?: string | null;
+  /** A Google Calendar meeting this time belongs to (kind 'meeting'). */
+  meetingId?: string | null;
 }
 
 export interface TimerPlan {

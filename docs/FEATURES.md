@@ -6,7 +6,7 @@ Every feature the app has today, where it currently lives on screen, and whether
 
 **Test column.** `e2e: m4` means a step in `e2e/suites/m4-workday.mjs` uses this feature through the real interface. `server` means it is covered by the API tests only (`pnpm test`). `none` means no automated check yet: verify it by hand after a redesign.
 
-Last updated: version 0.7.0 (Phase 2 complete; changes from real use are listed in the 0.2.0 to 0.4.1 sections below).
+Last updated: version 0.8.0 (Phase 2 complete, Phase 3 Google Calendar; changes from real use are listed in the 0.2.0 to 0.4.1 sections below).
 
 ## App frame
 
@@ -268,6 +268,17 @@ Last updated: version 0.7.0 (Phase 2 complete; changes from real use are listed 
 | Gantt timeline: companies, projects and their tasks and subtasks; bars from start to due (project: start to deadline, or the span of its tasks); the days you tracked time filled in, darker for longer days; a dashed bar when a task has no dates yet but a schedule or tracked days; a coral tail for an open task past its due date; deadline flags; today line; weekends shaded; Days / Weeks / Months zoom; earlier, later, Today | Plan › Gantt; Project › Timeline | server: v070; e2e: v070 |
 | Drag a bar to move it, drag its ends to change the start or due date (project: start date and deadline); click a bar to open the task panel; with "Show tasks without dates", click a day on an undated row to schedule it there | Gantt | e2e: v070 |
 
+## Added in 0.8.0 (Phase 3: Google Calendar)
+
+| Feature | Where it is now | Test |
+|---|---|---|
+| Sign in with Google using your own Google Cloud client (read-only calendar access, PKCE, return to this computer); setup steps on screen and in docs/GOOGLE-CALENDAR.md; Disconnect revokes access | Settings › Google Calendar | server: v080 (fake Google); e2e: v080 |
+| Choose which calendars to show; meetings read every 10 minutes (a week back to five weeks ahead) and on Sync now; cancelled events, working-location and focus-time markers left out | Settings › Google Calendar | server: v080 |
+| Today's meetings: time, title, Now / Soon, Join & track (opens Meet, Zoom or Teams and starts a meeting timer), Track, and the project it counts toward (remembered for the whole meeting series) | Home | server: v080; e2e: m5 (not connected) |
+| Reminder before each meeting (0–15 minutes, default 5): chime, Windows notification, card with Join & track | Anywhere | none (needs a real calendar) |
+| Meetings on the Calendar, Join on the selected day | Calendar | none (needs a real calendar) |
+| A meeting timer shows the meeting's title; its time counts on the meeting (and its project, if set) | Timer | server: v080 |
+
 ## Windows app (apps/desktop)
 
 | Feature | Where it is now | Test |
@@ -281,4 +292,4 @@ Last updated: version 0.7.0 (Phase 2 complete; changes from real use are listed 
 
 ## Not built yet (so not in this list)
 
-Discord sending, Huly live lookup, Google Calendar, voice notes (Phase 3). Final phase: hosting MonksTracker on a server (open it from your phone or another PC), with a proper login.
+Discord sending, Huly live lookup, voice notes (Phase 3). Final phase: hosting MonksTracker on a server (open it from your phone or another PC), with a proper login.

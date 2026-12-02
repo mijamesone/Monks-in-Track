@@ -16,6 +16,7 @@ import { TaskPanel } from './TaskPanel.tsx';
 import { Celebration } from './Celebration.tsx';
 import { FocusMode } from './FocusMode.tsx';
 import { IdleWatcher } from './IdleWatcher.tsx';
+import { MeetingReminder } from './Meetings.tsx';
 import { CommandPalette } from './Search.tsx';
 
 export function AppShell() {
@@ -60,6 +61,7 @@ export function AppShell() {
       <CommandPalette />
       <FocusMode />
       <IdleWatcher />
+      <MeetingReminder />
       <Celebration enabled={catalog.data?.settings.celebrations !== false} />
       <LunchFlow />
       <Toaster />

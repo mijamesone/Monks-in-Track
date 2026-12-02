@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ChevronLeft, ChevronRight, Flag, Palmtree, PlayCircle } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Flag, Palmtree, PlayCircle, Video } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { openTaskPanel } from '../components/TaskPanel.tsx';
 import { Button, Card, StatusRing, projectColor, statusVar } from '../components/ui.tsx';
 import { api } from '../lib/api.ts';
 import { useCompany } from '../lib/company.tsx';
 import { duration, timeOfDay, MINUTE } from '../lib/format.ts';
-import { useCatalog, useProjects } from '../lib/queries.ts';
+import { useCatalog, useGoogleStatus, useMeetings, useProjects, type Meeting } from '../lib/queries.ts';
+import { useJoinAndTrack } from '../components/Meetings.tsx';
 
 interface CalendarData {
   tasks: { id: string; name: string; projectId: string; parentId: string | null; statusId: string; dueDate: string | null; plannedDate: string | null; estimateMinutes: number | null; completedAt: number | null }[];
@@ -17,6 +18,7 @@ interface CalendarData {
 }
 
 type Item =
+  | { kind: 'meeting'; key: string; date: string; label: string; meeting: Meeting }
   | { kind: 'task'; key: string; date: string; label: string; task: CalendarData['tasks'][number]; due: boolean }
   | { kind: 'deadline' | 'start'; key: string; date: string; label: string; projectId: string }
   | { kind: 'leave'; key: string; date: string; label: string };
@@ -44,6 +46,8 @@ export function Calendar() {
   const from = iso(cells[0]!);
   const to = iso(cells[41]!);
   const data = useQuery({ queryKey: ['plan', 'calendar', from, to] as const, queryFn: () => api<CalendarData>(`/api/calendar?from=${from}&to=${to}`) });
+  const google = useGoogleStatus();
+  const meetings = useMeetings(new Date(`${from}T00:00:00`).getTime(), new Date(`${to}T23:59:59`).getTime(), !!google.data?.connected);
 
   const companyOf = useMemo(() => new Map((projects.data ?? []).map((p) => [p.id, p.companyId])), [projects.data]);
   const inCompany = (projectId: string, c?: string) => companyId === 'all' || (c ?? companyOf.get(projectId)) === companyId;
@@ -55,6 +59,10 @@ export function Calendar() {
     const push = (it: Item) => m.set(it.date, [...(m.get(it.date) ?? []), it]);
     const d = data.data;
     if (!d) return m;
+    for (const mt of meetings.data ?? []) {
+      if (mt.response === 'declined') continue;
+      push({ kind: 'meeting', key: `m-${mt.id}`, date: iso(new Date(mt.startAt)), label: mt.allDay ? mt.title : `${timeOfDay(mt.startAt)} ${mt.title}`, meeting: mt });
+    }
     for (const l of d.leave) push({ kind: 'leave', key: `l-${l.date}`, date: l.date, label: `${LEAVE[l.type]}${l.halfDay ? ' (half)' : ''}` });
     for (const p of d.projects) {
       if (!inCompany(p.id, p.companyId)) continue;
@@ -68,7 +76,7 @@ export function Calendar() {
     }
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data.data, companyId, companyOf]);
+  }, [data.data, companyId, companyOf, meetings.data]);
   const workday = (date: string) => data.data?.workdays.find((w) => w.date === date);
 
   const go = (delta: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + delta, 1));
@@ -114,6 +122,9 @@ export function Calendar() {
         </span>
         <span className="inline-flex items-center gap-1.5">
           <PlayCircle size={11} className="text-[#1c6fb5]" aria-hidden="true" /> Project start
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <Video size={11} className="text-[var(--mt-tag-blue-fg)]" aria-hidden="true" /> Meeting
         </span>
         <span className="inline-flex items-center gap-1.5">
           <Palmtree size={11} className="text-[var(--mt-tag-lime-fg)]" aria-hidden="true" /> Leave
@@ -209,6 +220,7 @@ export function Calendar() {
 
 function Chip({ item, done, statusKey, large = false }: { item: Item; done: boolean; statusKey?: { key: string; isDone: boolean; isRejected: boolean }; large?: boolean }) {
   const size = large ? 'min-h-8 px-2 text-[13px]' : 'min-h-[22px] px-1.5 text-[11px]';
+  if (item.kind === 'meeting') return <MeetingChip meeting={item.meeting} label={item.label} size={size} large={large} />;
   if (item.kind === 'leave')
     return (
       <span className={`flex items-center gap-1.5 rounded-[4px] ${size}`} style={{ background: 'var(--mt-tag-lime-bg)', color: 'var(--mt-tag-lime-fg)' }}>
@@ -242,5 +254,21 @@ function Chip({ item, done, statusKey, large = false }: { item: Item; done: bool
       <StatusRing color={color} size={large ? 12 : 9} done={done} />
       <span className={`truncate ${done ? 'text-text-3 line-through' : 'text-text'}`}>{t.label}</span>
     </button>
+  );
+}
+
+function MeetingChip({ meeting, label, size, large }: { meeting: Meeting; label: string; size: string; large: boolean }) {
+  const jt = useJoinAndTrack();
+  const past = meeting.endAt < Date.now();
+  return (
+    <span className={`flex items-center gap-1.5 rounded-[4px] ${size} ${past ? 'opacity-60' : ''}`} style={{ background: 'var(--mt-tag-blue-bg)', color: 'var(--mt-tag-blue-fg)' }} title={meeting.title}>
+      <Video size={large ? 14 : 11} aria-hidden="true" className="shrink-0" />
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {large && !past && meeting.joinUrl && (
+        <button type="button" onClick={(e) => (e.stopPropagation(), jt.joinAndTrack(meeting))} className="shrink-0 rounded-[4px] px-1.5 py-0.5 text-[11px] font-semibold hover:bg-surface/60">
+          Join
+        </button>
+      )}
+    </span>
   );
 }

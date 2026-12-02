@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, Pause, Play, Target } from 'lucide-react';
 import { openFocus } from '../components/FocusMode.tsx';
+import { MeetingsCard } from '../components/Meetings.tsx';
 import { useEffect, useMemo } from 'react';
 import { useRouterState } from '@tanstack/react-router';
 import { openTaskPanel } from '../components/TaskPanel.tsx';
@@ -12,7 +13,6 @@ import { useAction, useCatalog, useNow, useProjects, useReports, useTimer, useTo
 import { CheckInEditor, CheckInWarning, MakeUpReminder, useWorkdayFlows } from '../components/WorkdayFlows.tsx';
 import {
   AlertsCard,
-  ComingCard,
   CompletedTodayCard,
   DeadlinesCard,
   ProductivityCard,
@@ -105,7 +105,7 @@ function BeforeCards({ carryOver }: { carryOver: Task[] }) {
       <div className="flex flex-col gap-4 lg:col-span-4">
         <AlertsCard data={dash.data} morningCopied={null} workdayOpen={false} />
         <DeadlinesCard data={dash.data} />
-        <ComingCard title="Today's meetings">Google Calendar meetings with Join buttons arrive in Phase 3.</ComingCard>
+        <MeetingsCard />
       </div>
     </div>
   );
@@ -165,11 +165,11 @@ function DuringWork({ now }: { now: number }) {
       </div>
       <div className="flex flex-col gap-4 lg:col-span-4">
         <MakeUpReminder />
+        <MeetingsCard />
         <ProductivityCard data={dash.data} />
         <AlertsCard data={dash.data} morningCopied={morning.isSuccess ? !!morningCopied : null} workdayOpen />
         <CompletedTodayCard data={dash.data} />
         <DeadlinesCard data={dash.data} />
-        <ComingCard title="Quick notes">Quick notes attached to projects and tasks arrive in Phase 2.</ComingCard>
       </div>
     </div>
   );

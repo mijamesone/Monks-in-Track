@@ -298,4 +298,28 @@ export const MIGRATIONS: readonly string[] = [
   `
   ALTER TABLE tasks ADD COLUMN start_date TEXT;
   `,
+  // 6 · version 0.8.0: meetings read from Google Calendar, and the project each meeting series counts toward.
+  `
+  CREATE TABLE meetings (
+    id          TEXT PRIMARY KEY,
+    calendar_id TEXT NOT NULL,
+    event_id    TEXT NOT NULL,
+    series_id   TEXT NOT NULL,
+    title       TEXT NOT NULL,
+    start_at    INTEGER NOT NULL,
+    end_at      INTEGER NOT NULL,
+    all_day     INTEGER NOT NULL DEFAULT 0 CHECK (all_day IN (0, 1)),
+    join_url    TEXT,
+    html_link   TEXT,
+    location    TEXT,
+    response    TEXT,
+    synced_at   INTEGER NOT NULL
+  );
+  CREATE INDEX meetings_start ON meetings(start_at);
+  CREATE TABLE meeting_projects (
+    series_id  TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL REFERENCES projects(id)
+  );
+  CREATE INDEX time_entries_meeting ON time_entries(meeting_id);
+  `,
 ];

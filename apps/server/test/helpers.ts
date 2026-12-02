@@ -35,7 +35,8 @@ export function harness(start = at(17, 9, 0), db: DB = openDatabase(':memory:'))
     advance: (ms) => void (clock.t += ms),
     async get(path) {
       const res = await app.request(path, { headers: base });
-      return { status: res.status, body: (await res.json()) as any };
+      const json = (res.headers.get('content-type') ?? '').includes('json');
+      return { status: res.status, body: (json ? await res.json() : await res.text()) as any };
     },
     async send(method, path, body, headers = {}) {
       const res = await app.request(path, {

@@ -95,6 +95,8 @@ export const DEFAULT_SETTINGS = {
   celebrations: true as boolean,
   /** Ask what to do with the time when the computer was idle while a timer ran (minutes in idleMinutes). */
   idleDetection: true as boolean,
+  /** Minutes before a calendar meeting to remind you (0 = no reminder). */
+  meetingReminderMinutes: 5,
 } as const;
 
 export type Settings = typeof DEFAULT_SETTINGS;

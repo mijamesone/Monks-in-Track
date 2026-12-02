@@ -117,7 +117,7 @@ export async function restoreBackup(ctx: Ctx, name: string): Promise<{ restored:
 // ───────────────────────── reset ─────────────────────────
 
 /** Tables holding your work, children before parents. Lists you set up (companies, statuses…) are kept. */
-const WORK_TABLES = ['activity', 'notes', 'reports', 'makeup_plans', 'balance_entries', 'time_entries', 'revision_rounds', 'task_tags', 'tasks', 'project_tags', 'workdays', 'leave_days', 'projects'];
+const WORK_TABLES = ['meeting_projects', 'meetings', 'activity', 'notes', 'reports', 'makeup_plans', 'balance_entries', 'time_entries', 'revision_rounds', 'task_tags', 'tasks', 'project_tags', 'workdays', 'leave_days', 'projects'];
 
 /**
  * Wipes data after saving a full copy first (in the backup folder, or next to the database when none is set).

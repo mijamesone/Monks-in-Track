@@ -25,6 +25,7 @@ import * as A from './services/activity.ts';
 import * as N from './services/notes.ts';
 import * as K from './services/calendar.ts';
 import * as G from './services/timeline.ts';
+import * as GC from './services/google.ts';
 import { analytics } from './services/analytics.ts';
 import { backupNow, listBackups, resetData, restoreBackup, suggestBackupFolders } from './services/backup.ts';
 
@@ -74,7 +75,13 @@ const taskFields = {
 };
 const taskCreate = z.object({ projectId: id, parentId: id.nullable().optional(), name: z.string().min(1).max(500), ...taskFields });
 const taskPatch = z.object({ name: z.string().min(1).max(500).optional(), sortOrder: z.number().optional(), archived: z.boolean().optional(), ...taskFields });
-const target = z.object({ projectId: id.nullable(), taskId: id.nullable(), kind: z.enum(['work', 'revision', 'meeting']).default('work'), revisionRoundId: id.nullable().optional() });
+const target = z.object({
+  projectId: id.nullable(),
+  taskId: id.nullable(),
+  kind: z.enum(['work', 'revision', 'meeting']).default('work'),
+  revisionRoundId: id.nullable().optional(),
+  meetingId: z.string().max(600).nullable().optional(),
+});
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -220,6 +227,37 @@ export function createApp(ctx: Ctx, opts: AppOptions = {}) {
     return c.json(T.startTimer(ctx, t, { startWorkday }), 201);
   });
   app.post('/api/timer/stop', (c) => c.json(T.stopTimer(ctx)));
+
+  // ── Google Calendar (Phase 3) ──
+  app.get('/api/google/status', (c) => c.json(GC.googleStatus(ctx)));
+  app.put('/api/google/client', async (c) => c.json(GC.setClient(ctx, await body(c, z.object({ clientId: z.string().max(300), clientSecret: z.string().max(300) })))));
+  app.post('/api/google/connect', (c) =>
+    // Back to this same server: 127.0.0.1 and its port, as the Host header names it (checked above).
+    c.json(GC.authUrl(ctx, `http://${c.req.header('host') ?? new URL(c.req.url).host}`)),
+  );
+  app.post('/api/google/disconnect', async (c) => c.json(await GC.disconnect(ctx)));
+  app.post('/api/google/sync', async (c) => c.json(await GC.syncMeetings(ctx)));
+  app.get('/api/google/calendars', async (c) => c.json(await GC.listCalendars(ctx)));
+  app.put('/api/google/calendars', async (c) => {
+    const r = GC.setCalendars(ctx, (await body(c, z.object({ ids: z.array(z.string().max(300)).max(50) }))).ids);
+    await GC.syncMeetings(ctx).catch(() => undefined);
+    return c.json(r);
+  });
+  app.get('/api/meetings', (c) =>
+    c.json(GC.listMeetings(ctx, { from: z.coerce.number().int().parse(c.req.query('from')), to: z.coerce.number().int().parse(c.req.query('to')) })),
+  );
+  app.put('/api/meetings/:id/project', async (c) => c.json(GC.setMeetingProject(ctx, c.req.param('id'), (await body(c, z.object({ projectId: id.nullable() }))).projectId)));
+  // Google sends the browser back here after you allow access. A plain GET from the browser, so it is
+  // checked by the one-time `state` it carries instead of the X-MonksTracker header.
+  app.get(GC.CALLBACK_PATH, async (c) => {
+    try {
+      const s = await GC.finishAuth(ctx, { code: c.req.query('code'), state: c.req.query('state'), error: c.req.query('error') });
+      await GC.syncMeetings(ctx).catch(() => undefined);
+      return c.html(GC.callbackPage(true, `Signed in${s.email ? ` as ${s.email}` : ''}. You can close this tab and go back to MonksTracker.`));
+    } catch (err) {
+      return c.html(GC.callbackPage(false, err instanceof Error ? err.message : 'Something went wrong.'), 400);
+    }
+  });
   app.post('/api/timer/idle', async (c) =>
     c.json(T.resolveIdle(ctx, await body(c, z.object({ idleFrom: z.number().int(), action: z.enum(['keep', 'remove', 'remove_stop']) })))),
   );

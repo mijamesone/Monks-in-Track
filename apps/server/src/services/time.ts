@@ -159,7 +159,8 @@ export function startTimer(ctx: Ctx, target: TimerTarget, opts: StartOptions = {
     if (!plan.open) return running!;
     const entry = insertEntry(ctx, plan.open, 'timer');
     if (target.taskId) markStarted(ctx, target.taskId, at);
-    return entry;
+    if (target.meetingId) ctx.db.prepare(`UPDATE time_entries SET meeting_id = ? WHERE id = ?`).run(target.meetingId, entry.id);
+    return getEntry(ctx, entry.id);
   })();
 }
 
@@ -604,13 +605,17 @@ export function entryContext(ctx: Ctx, e: Entry | null) {
   const task = e.taskId
     ? (ctx.db.prepare(`SELECT id, name, huly_url, huly_key, estimate_minutes FROM tasks WHERE id = ?`).get(e.taskId) as Row | undefined)
     : undefined;
+  const meetingId = (e as { meetingId?: string | null }).meetingId ?? null;
+  const meeting = meetingId ? (ctx.db.prepare(`SELECT title FROM meetings WHERE id = ?`).get(meetingId) as Row | undefined) : undefined;
   const round = e.revisionRoundId
     ? (ctx.db.prepare(`SELECT number, title FROM revision_rounds WHERE id = ?`).get(e.revisionRoundId) as Row | undefined)
     : undefined;
   return {
-    projectName: project ? String(project.name) : null,
+    projectName: project ? String(project.name) : e.kind === 'meeting' ? 'Meeting' : null,
     companyId: project ? String(project.company_id) : null,
-    taskName: task ? String(task.name) : null,
+    // A calendar meeting shows its title where a task name would be.
+    taskName: task ? String(task.name) : meeting ? String(meeting.title) : null,
+    meetingId,
     hulyKey: task?.huly_key ? String(task.huly_key) : null,
     hulyUrl: task?.huly_url ? String(task.huly_url) : project?.huly_url ? String(project.huly_url) : null,
     estimateMinutes: task?.estimate_minutes === null || task?.estimate_minutes === undefined ? null : Number(task.estimate_minutes),
@@ -619,7 +624,13 @@ export function entryContext(ctx: Ctx, e: Entry | null) {
      * Time already tracked today (this workday) on the same task, or on the project itself for project time,
      * not counting this entry. The timer shows this plus the running entry, so it continues after a pause.
      */
-    todayPriorMs: e.workdayId
+    todayPriorMs: meetingId
+      ? Number(
+          (ctx.db
+            .prepare(`SELECT COALESCE(SUM(ended_at - started_at), 0) AS ms FROM time_entries WHERE meeting_id = ? AND ended_at IS NOT NULL AND id <> ?`)
+            .get(meetingId, e.id) as { ms: number }).ms,
+        )
+      : e.workdayId
       ? Number(
           (ctx.db
             .prepare(

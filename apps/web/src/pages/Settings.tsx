@@ -5,11 +5,14 @@ import { useCatalog, useMutate, useProjects } from '../lib/queries.ts';
 import { Backups, ResetData, Security } from '../components/SettingsSystem.tsx';
 import { SettingsMessages } from '../components/SettingsMessages.tsx';
 import { SettingsWorkday } from '../components/SettingsWorkday.tsx';
+import { SettingsGoogle } from '../components/SettingsGoogle.tsx';
+import { useSearch } from '@tanstack/react-router';
 import type { Company, Status } from '../lib/types.ts';
 
-type Section = 'workday' | 'companies' | 'statuses' | 'messages' | 'groups' | 'huly' | 'theme' | 'backups' | 'security';
+type Section = 'workday' | 'google' | 'companies' | 'statuses' | 'messages' | 'groups' | 'huly' | 'theme' | 'backups' | 'security';
 const SECTIONS: { id: Section; label: string; title: string; about: string }[] = [
   { id: 'workday', label: 'Workday, leave and sounds', title: 'Workday', about: 'Your hours, lunch and breaks, time away from the computer, Pomodoro lengths, sounds and leave.' },
+  { id: 'google', label: 'Google Calendar', title: 'Google Calendar', about: 'Your meetings on Home and the Calendar, a reminder before each one, and one click to join and track it.' },
   { id: 'companies', label: 'Companies', title: 'Companies', about: 'The companies you work for. Each gets a colour, a short name and its own projects.' },
   { id: 'statuses', label: 'Statuses and report wording', title: 'Statuses', about: 'Task and project statuses, and the words and emoji they use in your Discord messages.' },
   { id: 'messages', label: 'Messages (style, breaks, blockers)', title: 'Messages', about: 'How your morning, evening and break messages are written.' },
@@ -21,7 +24,8 @@ const SECTIONS: { id: Section; label: string; title: string; about: string }[] =
 ];
 
 export function Settings() {
-  const [section, setSection] = useState<Section>('workday');
+  const { section: asked } = useSearch({ from: '/settings' });
+  const [section, setSection] = useState<Section>(() => (SECTIONS.some((x) => x.id === asked) ? (asked as Section) : 'workday'));
   return (
     <div className="mx-auto flex max-w-[1100px] flex-col gap-5">
       <h1 className="m-0 text-[22px] font-semibold tracking-[-0.01em]">Settings</h1>
@@ -50,6 +54,7 @@ export function Settings() {
             );
           })()}
           {section === 'workday' && <SettingsWorkday />}
+          {section === 'google' && <SettingsGoogle />}
           {section === 'companies' && <Companies />}
           {section === 'statuses' && <Statuses />}
           {section === 'messages' && <SettingsMessages />}

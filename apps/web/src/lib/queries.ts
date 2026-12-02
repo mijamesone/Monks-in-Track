@@ -232,3 +232,41 @@ export const useNotes = (filter: { projectId?: string; taskId?: string; q?: stri
   // Under 'projects' so every write (useMutate) refreshes notes too.
   return useQuery({ queryKey: ['projects', 'notes', filter.projectId ?? null, filter.taskId ?? null, filter.q ?? ''] as const, queryFn: () => api<Note[]>(`/api/notes?${q}`) });
 };
+
+// ── Phase 3: Google Calendar ──
+
+export interface GoogleStatus {
+  configured: boolean;
+  clientId: string | null;
+  connected: boolean;
+  email: string | null;
+  calendars: string[];
+  lastSyncAt: number | null;
+  lastError: { at: number; message: string } | null;
+}
+export const useGoogleStatus = (poll = false) =>
+  useQuery({ queryKey: ['google', 'status'] as const, queryFn: () => api<GoogleStatus>('/api/google/status'), refetchInterval: poll ? 2000 : false });
+
+export interface Meeting {
+  id: string;
+  calendarId: string;
+  seriesId: string;
+  title: string;
+  startAt: number;
+  endAt: number;
+  allDay: boolean;
+  joinUrl: string | null;
+  htmlLink: string | null;
+  location: string | null;
+  response: string | null;
+  projectId: string | null;
+  trackedMs: number;
+}
+/** Meetings from Google Calendar between two instants. Refreshes every 5 minutes. */
+export const useMeetings = (from: number, to: number, enabled = true) =>
+  useQuery({
+    queryKey: ['google', 'meetings', from, to] as const,
+    queryFn: () => api<Meeting[]>(`/api/meetings?from=${from}&to=${to}`),
+    enabled,
+    refetchInterval: 5 * 60_000,
+  });

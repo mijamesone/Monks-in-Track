@@ -65,6 +65,7 @@ export interface Catalog {
     sounds: boolean;
     celebrations: boolean;
     idleDetection: boolean;
+    meetingReminderMinutes?: number;
   } & Record<string, unknown>;
 }
 

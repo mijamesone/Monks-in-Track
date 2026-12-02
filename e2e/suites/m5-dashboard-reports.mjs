@@ -11,7 +11,7 @@ export default async function ({ page, api, base, step, shot }) {
     const today = (await api('/api/plan')).columns.today.map((x) => x.id);
     if (!today.includes(t.id)) throw new Error('not added to Today');
     await card('Deadlines').waitFor();
-    await card("Today's meetings").getByText('Phase 3').waitFor();
+    await card("Today's meetings").getByText(/Connect Google Calendar/).waitFor();
     await shot('m5-dashboard-before', { fullPage: true });
   });
 

@@ -9,7 +9,7 @@ export function useStartTimer() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const start = useCallback(
-    async (target: { projectId: string | null; taskId: string | null; kind?: 'work' | 'revision' | 'meeting'; revisionRoundId?: string | null }) => {
+    async (target: { projectId: string | null; taskId: string | null; kind?: 'work' | 'revision' | 'meeting'; revisionRoundId?: string | null; meetingId?: string | null }) => {
       setPending(true);
       setError(null);
       try {
