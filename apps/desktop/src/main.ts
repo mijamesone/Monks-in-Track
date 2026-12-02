@@ -7,7 +7,7 @@
  *
  * Data stays where the server always keeps it: %LOCALAPPDATA%\MonksTracker.
  */
-import { app, BrowserWindow, dialog, Menu, nativeImage, Notification, powerMonitor, shell, Tray, utilityProcess, type UtilityProcess } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, Notification, powerMonitor, shell, Tray, utilityProcess, type UtilityProcess } from 'electron';
 import { accessSync, appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import updater from 'electron-updater';
@@ -25,6 +25,20 @@ let server: UtilityProcess | null = null;
 let quitting = false;
 let toldAboutTray = false;
 let updateReady = false;
+type UpdateState = {
+  status: 'idle' | 'checking' | 'downloading' | 'ready' | 'none' | 'error' | 'dev';
+  current: string;
+  version?: string;
+  percent?: number;
+  message?: string;
+  checkedAt?: number;
+};
+let update: UpdateState = { status: 'idle', current: app.getVersion() };
+let lastCheck = 0;
+function setUpdate(next: Partial<UpdateState>) {
+  update = { ...update, ...next, current: app.getVersion() };
+  if (win && !win.isDestroyed()) win.webContents.send('update:state', update);
+}
 
 function log(line: string) {
   try {
@@ -144,6 +158,8 @@ function createWindow() {
       nodeIntegration: false,
       // Keep timers, the lunch chime and reminders on time while the window is hidden in the tray.
       backgroundThrottling: false,
+      // The version and update buttons inside the app (Settings › About, top bar).
+      preload: join(__dirname, 'preload.cjs'),
       // The lunch chime and alarm may play without a click first.
       autoplayPolicy: 'no-user-gesture-required',
       spellcheck: true,
@@ -245,15 +261,34 @@ function refreshTrayMenu() {
   );
 }
 
-/** New versions come from the GitHub releases of this repository, download quietly, and install on the next restart. */
+/**
+ * New versions come from the GitHub releases of this repository and download by themselves. MonksTracker
+ * checks when it starts, every hour, and when you come back to its window (at most every 15 minutes);
+ * Settings › About can check at once. When one is ready, the top bar shows "Restart to update".
+ */
 function checkForUpdates() {
-  if (!app.isPackaged) return;
+  ipcMain.handle('update:get', () => update);
+  ipcMain.handle('update:check', async () => {
+    await runCheck(true);
+    return update;
+  });
+  ipcMain.handle('update:install', () => installUpdate());
+  if (!app.isPackaged) {
+    setUpdate({ status: 'dev', message: 'Updates work in the installed app only.' });
+    return;
+  }
   const { autoUpdater } = updater;
+  autoUpdater.on('checking-for-update', () => setUpdate({ status: 'checking' }));
+  autoUpdater.on('update-available', (info) => setUpdate({ status: 'downloading', version: info.version, percent: 0 }));
+  autoUpdater.on('update-not-available', () => setUpdate({ status: 'none', checkedAt: Date.now() }));
+  autoUpdater.on('download-progress', (p) => setUpdate({ status: 'downloading', percent: Math.round(p.percent) }));
+  autoUpdater.on('error', (e) => setUpdate({ status: 'error', message: String(e?.message ?? e).slice(0, 300), checkedAt: Date.now() }));
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.logger = { info: (m: unknown) => log(`[update] ${m}`), warn: (m: unknown) => log(`[update] ${m}`), error: (m: unknown) => log(`[update] ${m}`), debug: () => {} };
   autoUpdater.on('update-downloaded', (info) => {
     updateReady = true;
+    setUpdate({ status: 'ready', version: info.version, checkedAt: Date.now() });
     refreshTrayMenu();
     if (Notification.isSupported()) {
       const n = new Notification({ title: `MonksTracker ${info.version} is ready`, body: 'It installs the next time MonksTracker restarts. Click to restart now.', icon: icon() });
@@ -261,9 +296,21 @@ function checkForUpdates() {
       n.show();
     }
   });
-  const check = () => void autoUpdater.checkForUpdates().catch((e: unknown) => log(`[update] check failed: ${String(e)}`));
-  check();
-  setInterval(check, 6 * 60 * 60 * 1000);
+  void runCheck(true);
+  setInterval(() => void runCheck(true), 60 * 60 * 1000);
+  win?.on('focus', () => void runCheck(false));
+}
+
+async function runCheck(force: boolean) {
+  if (!app.isPackaged || updateReady || update.status === 'downloading' || update.status === 'checking') return;
+  if (!force && Date.now() - lastCheck < 15 * 60 * 1000) return;
+  lastCheck = Date.now();
+  try {
+    await updater.autoUpdater.checkForUpdates();
+  } catch (e) {
+    log(`[update] check failed: ${String(e)}`);
+    setUpdate({ status: 'error', message: String(e).slice(0, 300), checkedAt: Date.now() });
+  }
 }
 
 function stopServer(): Promise<void> {

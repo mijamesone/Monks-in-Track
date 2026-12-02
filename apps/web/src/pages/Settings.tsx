@@ -6,10 +6,11 @@ import { Backups, ResetData, Security } from '../components/SettingsSystem.tsx';
 import { SettingsMessages } from '../components/SettingsMessages.tsx';
 import { SettingsWorkday } from '../components/SettingsWorkday.tsx';
 import { SettingsGoogle } from '../components/SettingsGoogle.tsx';
+import { SettingsAbout } from '../components/SettingsAbout.tsx';
 import { useSearch } from '@tanstack/react-router';
 import type { Company, Status } from '../lib/types.ts';
 
-type Section = 'workday' | 'google' | 'companies' | 'statuses' | 'messages' | 'groups' | 'huly' | 'theme' | 'backups' | 'security';
+type Section = 'workday' | 'google' | 'about' | 'companies' | 'statuses' | 'messages' | 'groups' | 'huly' | 'theme' | 'backups' | 'security';
 const SECTIONS: { id: Section; label: string; title: string; about: string }[] = [
   { id: 'workday', label: 'Workday, leave and sounds', title: 'Workday', about: 'Your hours, lunch and breaks, time away from the computer, Pomodoro lengths, sounds and leave.' },
   { id: 'google', label: 'Google Calendar', title: 'Google Calendar', about: 'Your meetings on Home and the Calendar, a reminder before each one, and one click to join and track it.' },
@@ -21,6 +22,7 @@ const SECTIONS: { id: Section; label: string; title: string; about: string }[] =
   { id: 'theme', label: 'Theme and clock', title: 'Theme and clock', about: 'Light, dark or by time of day, and a 12 or 24-hour clock.' },
   { id: 'backups', label: 'Backups and reset', title: 'Backups and reset', about: 'Daily copies of your data to a folder you choose, restoring them, and starting over.' },
   { id: 'security', label: 'Security (PIN)', title: 'Security', about: 'A PIN that locks MonksTracker when you step away.' },
+  { id: 'about', label: 'About and updates', title: 'About', about: 'Your version of MonksTracker, and updating it.' },
 ];
 
 export function Settings() {
@@ -55,6 +57,7 @@ export function Settings() {
           })()}
           {section === 'workday' && <SettingsWorkday />}
           {section === 'google' && <SettingsGoogle />}
+          {section === 'about' && <SettingsAbout />}
           {section === 'companies' && <Companies />}
           {section === 'statuses' && <Statuses />}
           {section === 'messages' && <SettingsMessages />}

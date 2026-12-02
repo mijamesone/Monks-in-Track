@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
-import { Check, ChevronDown, Clock, Coffee, ExternalLink, Pause, Play, RotateCcw, Target, Undo2, Utensils } from 'lucide-react';
+import { Check, ChevronDown, Clock, Coffee, ExternalLink, Pause, Play, RotateCcw, RotateCw, Target, Undo2, Utensils } from 'lucide-react';
 import { openFocus } from './FocusMode.tsx';
+import { useDesktopUpdate } from '../lib/desktop.ts';
 import { useRouterState } from '@tanstack/react-router';
 import { SearchBox } from './Search.tsx';
 import { BackMessageDialog, BreakDialog, startMessageCopied } from './Breaks.tsx';
@@ -71,6 +72,12 @@ export function TimerBar() {
   const left = estimateMs === null ? null : estimateMs - used;
 
   const workdayOpen = !!wd && !wd.workday.checkOutAt;
+  const update = useDesktopUpdate();
+  const updateButton = update.state?.status === 'ready' && (
+    <Button size="sm" variant="brand" className="min-h-[34px] shrink-0" onClick={update.install} title={`Version ${update.state.version} is ready. MonksTracker restarts in a few seconds; your timer keeps going.`}>
+      <RotateCw size={14} aria-hidden="true" /> Restart to update
+    </Button>
+  );
   const breakButtons = workdayOpen && !t?.break && (
     <Button size="sm" variant="ghost" className="min-h-[34px] shrink-0" onClick={() => setBreakMenu(true)} aria-label="Take a break" title="Lunch or a short break">
       <Coffee size={15} aria-hidden="true" /> Break <ChevronDown size={13} aria-hidden="true" />
@@ -231,6 +238,7 @@ export function TimerBar() {
           )}
         </AnimatePresence>
         {breakButtons}
+        {updateButton}
       </div>
       <EditStartDialog open={editing} onClose={() => setEditing(false)} />
       <BreakDialog open={breakMenu} onClose={() => setBreakMenu(false)} />

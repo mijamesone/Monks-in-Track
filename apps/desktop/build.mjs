@@ -27,6 +27,17 @@ await build({
   external: ['electron'],
   logLevel: 'info',
 });
+// The preload: the small bridge the page uses for the version and updates.
+await build({
+  entryPoints: [join(here, 'src', 'preload.ts')],
+  bundle: true,
+  platform: 'node',
+  target: 'node22',
+  format: 'cjs',
+  outfile: join(here, 'dist', 'preload.cjs'),
+  external: ['electron'],
+  logLevel: 'info',
+});
 cpSync(server, join(here, 'server', 'server.mjs'));
 cpSync(web, join(here, 'web'), { recursive: true });
 console.log('Copied the server and web app.');

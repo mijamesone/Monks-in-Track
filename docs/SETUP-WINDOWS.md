@@ -16,8 +16,9 @@ That's it. MonksTracker:
 - **starts with Windows**, quietly in the tray (the icon next to the clock), so lunch reminders and the chime work without you opening it;
 - keeps running in the tray when you close the window. Click the tray icon to open it again; right-click it for **Quit**,
   **Start with Windows** (on/off), **Open data folder**, and the version number;
-- **updates itself**: when a new version is published, it downloads in the background and installs the next time MonksTracker restarts
-  (or right away from the notification or the tray's **Restart to update**). Your data is never touched by an update;
+- **updates itself**: it checks GitHub when it starts, every hour and when you come back to its window; a new version
+  downloads in the background, then **Restart to update** appears in the top bar (also in the tray and a notification).
+  Settings › **About and updates** shows your version and has **Check for updates**. No need to download the installer again. Your data is never touched by an update;
 - opens Huly and other links in your normal browser.
 
 Keyboard: **Ctrl+R** or **F5** reloads, **Ctrl + / Ctrl −** zooms, **Ctrl+0** resets the zoom.
