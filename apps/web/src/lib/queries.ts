@@ -187,3 +187,48 @@ export function useMutate<TVars>(method: 'POST' | 'PATCH' | 'PUT' | 'DELETE', pa
     },
   });
 }
+
+// ── Phase 2: activity and notes ──
+
+export interface Activity {
+  id: string;
+  entity: 'project' | 'task' | 'entry' | 'note' | 'revision';
+  entityId: string;
+  action: 'created' | 'changed' | 'archived' | 'unarchived' | 'completed' | 'moved' | 'revision_added' | 'revision_changed' | 'note_added' | 'time_added' | 'time_changed' | 'time_deleted';
+  projectId: string | null;
+  taskId: string | null;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  at: number;
+  taskName: string | null;
+}
+
+export const useActivity = (filter: { projectId?: string; taskId?: string }) => {
+  const q = new URLSearchParams();
+  if (filter.projectId) q.set('projectId', filter.projectId);
+  if (filter.taskId) q.set('taskId', filter.taskId);
+  return useQuery({
+    queryKey: ['projects', 'activity', filter.projectId ?? null, filter.taskId ?? null] as const,
+    queryFn: () => api<Activity[]>(`/api/activity?${q}`),
+    enabled: !!(filter.projectId || filter.taskId),
+  });
+};
+
+export interface Note {
+  id: string;
+  title: string;
+  body: string;
+  projectId: string | null;
+  taskId: string | null;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export const useNotes = (filter: { projectId?: string; taskId?: string; q?: string } = {}) => {
+  const q = new URLSearchParams();
+  if (filter.projectId) q.set('projectId', filter.projectId);
+  if (filter.taskId) q.set('taskId', filter.taskId);
+  if (filter.q) q.set('q', filter.q);
+  // Under 'projects' so every write (useMutate) refreshes notes too.
+  return useQuery({ queryKey: ['projects', 'notes', filter.projectId ?? null, filter.taskId ?? null, filter.q ?? ''] as const, queryFn: () => api<Note[]>(`/api/notes?${q}`) });
+};

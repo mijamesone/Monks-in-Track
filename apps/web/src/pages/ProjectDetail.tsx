@@ -1,4 +1,7 @@
 import { Link, useParams, useSearch } from '@tanstack/react-router';
+import { ActivityFeed } from '../components/ActivityFeed.tsx';
+import { NotesPanel } from '../components/NotesPanel.tsx';
+import { openTaskPanel } from '../components/TaskPanel.tsx';
 import {
   Archive,
   Building2,
@@ -14,6 +17,7 @@ import {
   IndentIncrease,
   Link2,
   ListChecks,
+  PanelRightOpen,
   Pin,
   PinOff,
   Play,
@@ -55,7 +59,7 @@ import {
   type TaskWithTime,
 } from '../lib/queries.ts';
 
-type Tab = 'tasks' | 'overview' | 'time' | 'revisions';
+type Tab = 'tasks' | 'overview' | 'time' | 'revisions' | 'notes' | 'activity';
 
 export function ProjectDetail() {
   const { projectId } = useParams({ from: '/projects/$projectId' });
@@ -297,7 +301,7 @@ export function ProjectDetail() {
         )}
 
         <div role="tablist" aria-label="Project sections" className="flex gap-0.5 border-b border-line">
-          {(['tasks', 'overview', 'time', 'revisions'] as Tab[]).map((t) => (
+          {(['tasks', 'overview', 'time', 'revisions', 'notes', 'activity'] as Tab[]).map((t) => (
             <button
               key={t}
               role="tab"
@@ -318,6 +322,12 @@ export function ProjectDetail() {
             {tab === 'overview' && <Overview project={p} />}
             {tab === 'time' && <TimeTab project={p} />}
             {tab === 'revisions' && <Revisions project={p} />}
+            {tab === 'notes' && <NotesPanel projectId={p.id} />}
+            {tab === 'activity' && (
+              <Card className="p-5">
+                <ActivityFeed projectId={p.id} />
+              </Card>
+            )}
           </motion.div>
         </AnimatePresence>
 
@@ -586,6 +596,9 @@ function TaskTree({ project }: { project: Project }) {
                         disabled={running || done}
                       >
                         <Play size={14} aria-hidden="true" />
+                      </IconButton>
+                      <IconButton label={`Open details of ${n.task.name}`} onClick={() => openTaskPanel({ taskId: n.task.id, projectId: project.id })}>
+                        <PanelRightOpen size={14} aria-hidden="true" />
                       </IconButton>
                       <IconButton label="Add subtask" onClick={() => setAddingUnder(n.task.id)}>
                         <Plus size={14} aria-hidden="true" />

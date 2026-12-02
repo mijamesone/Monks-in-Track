@@ -6,7 +6,7 @@ Every feature the app has today, where it currently lives on screen, and whether
 
 **Test column.** `e2e: m4` means a step in `e2e/suites/m4-workday.mjs` uses this feature through the real interface. `server` means it is covered by the API tests only (`pnpm test`). `none` means no automated check yet: verify it by hand after a redesign.
 
-Last updated: version 0.4.1 (changes from real use are listed in the 0.2.0, 0.3.0, 0.4.0 and 0.4.1 sections below).
+Last updated: version 0.5.0 (Phase 2 part A; changes from real use are listed in the 0.2.0 to 0.4.1 sections below).
 
 ## App frame
 
@@ -238,6 +238,15 @@ Last updated: version 0.4.1 (changes from real use are listed in the 0.2.0, 0.3.
 | Alerts in brand colours by type: urgent coral (overdue, overlapping time), warning amber (over estimate, over capacity), reminder purple (message not copied); the card's top edge takes the most serious colour; green when all clear | Home › Alerts | e2e: v041 |
 | Project properties edit in place: name, Status, Company, Category, Client, Estimate, Deadline, Start date, Huly link, Report name, Assigned by | Project page | e2e: v041 (client, deadline) |
 
+## Added in 0.5.0 (Phase 2, part A)
+
+| Feature | Where it is now | Test |
+|---|---|---|
+| Command palette (Ctrl K, or click the search field): actions that fit the moment (Pause, Resume, Mark done, Start or End Workday, Take a break, Back to work, Add a task, New project, Write a note), pages, projects, open tasks and notes; ↑↓ and Enter; Shift+Enter on a task starts its timer | Top bar; Ctrl K anywhere | e2e: v050 |
+| Task panel on the right: click a task (Plan, Home, project task list "Open details", palette, activity) to see and edit it without leaving the screen: name, status, Start timer / Pause, Done, time against estimate, estimate, due date, scheduled date, plan column, description, subtasks (open or add), notes and activity; Open in project; Esc closes | Right side, over any screen | e2e: v050, v041 |
+| Activity log: created tasks, field changes (status, estimate, dates, name…), completed, archived, moved, revision rounds, notes, added / edited / deleted time; grouped by day | Project › Activity tab; task panel › Activity | server: v050; e2e: v050 |
+| Notes: on their own or on a project or task; edit, delete, search; "Make task" turns one into a task (a subtask when the note was on a task), with an estimate from "1h" at the end | Notes screen; Project › Notes tab; task panel › Notes | server: v050; e2e: v050 |
+
 ## Windows app (apps/desktop)
 
 | Feature | Where it is now | Test |
@@ -251,4 +260,4 @@ Last updated: version 0.4.1 (changes from real use are listed in the 0.2.0, 0.3.
 
 ## Not built yet (so not in this list)
 
-Command palette (Ctrl+K), right panel, Activity and Notes tabs on projects; Calendar, Notes, focus mode, Pomodoro, celebrations, idle detection, Workday settings, Gantt timeline with task start dates and tracked time (Phase 2); Discord sending, Huly live lookup, Google Calendar, voice notes (Phase 3). Final phase: hosting MonksTracker on a server (open it from your phone or another PC), with a proper login.
+Calendar, focus mode, Pomodoro, celebrations, idle detection, Workday settings, Gantt timeline with task start dates and tracked time (Phase 2); Discord sending, Huly live lookup, Google Calendar, voice notes (Phase 3). Final phase: hosting MonksTracker on a server (open it from your phone or another PC), with a proper login.

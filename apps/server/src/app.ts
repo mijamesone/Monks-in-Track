@@ -21,6 +21,8 @@ import * as W from './services/workday.ts';
 import * as R from './services/reports.ts';
 import * as P from './services/plan.ts';
 import * as C from './services/catalog.ts';
+import * as A from './services/activity.ts';
+import * as N from './services/notes.ts';
 import { analytics } from './services/analytics.ts';
 import { backupNow, listBackups, resetData, restoreBackup, suggestBackupFolders } from './services/backup.ts';
 
@@ -169,6 +171,19 @@ export function createApp(ctx: Ctx, opts: AppOptions = {}) {
   app.patch('/api/projects/:id', async (c) => c.json(S.updateProject(ctx, c.req.param('id'), await body(c, projectPatch))));
   app.get('/api/projects/:id/tasks', (c) => c.json(S.listProjectTasks(ctx, c.req.param('id'))));
   app.get('/api/projects/:id/revisions', (c) => c.json(S.listRevisions(ctx, c.req.param('id'))));
+
+  // ── activity and notes (Phase 2) ──
+  app.get('/api/activity', (c) =>
+    c.json(A.listActivity(ctx, { projectId: c.req.query('projectId'), taskId: c.req.query('taskId'), limit: Number(c.req.query('limit')) || undefined })),
+  );
+  app.get('/api/notes', (c) => c.json(N.listNotes(ctx, { projectId: c.req.query('projectId'), taskId: c.req.query('taskId'), q: c.req.query('q') })));
+  const noteFields = { title: z.string().max(300).optional(), body: z.string().max(20_000).optional(), projectId: id.nullable().optional(), taskId: id.nullable().optional() };
+  app.post('/api/notes', async (c) => c.json(N.createNote(ctx, await body(c, z.object(noteFields))), 201));
+  app.patch('/api/notes/:id', async (c) => c.json(N.updateNote(ctx, c.req.param('id'), await body(c, z.object(noteFields)))));
+  app.delete('/api/notes/:id', (c) => c.json(N.deleteNote(ctx, c.req.param('id'))));
+  app.post('/api/notes/:id/to-task', async (c) =>
+    c.json(N.noteToTask(ctx, c.req.param('id'), await body(c, z.object({ projectId: id.optional(), planBucket: bucket.optional() })))),
+  );
   app.post('/api/projects/:id/revisions', async (c) =>
     c.json(S.createRevision(ctx, c.req.param('id'), await body(c, z.object({ title: z.string().min(1).max(300), description: nullableText.optional(), taskId: id.nullable().optional(), requestedBy: z.string().max(200).nullable().optional(), requestedAt: instant.optional() }))), 201),
   );

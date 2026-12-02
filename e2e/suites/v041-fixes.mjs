@@ -12,8 +12,11 @@ export default async function ({ page, api, base, step, shot }) {
     await shot('v041-running-row');
   });
 
-  await step('clicking a task opens its project with the task highlighted', async () => {
-    await today.getByRole('link', { name: 'Onboarding screens v2' }).click();
+  await step('clicking a task opens its details; Open in project shows it in its project', async () => {
+    await today.getByRole('button', { name: 'Onboarding screens v2', exact: true }).click();
+    const panel = page.getByRole('complementary', { name: 'Task details' });
+    await panel.getByLabel('Task name').waitFor({ timeout: 5000 });
+    await panel.getByRole('link', { name: 'Open in project' }).click();
     await page.waitForURL(/\/projects\/[^?]+\?task=/);
     await page.getByRole('list', { name: 'Task list' }).getByText('Onboarding screens v2').waitFor({ timeout: 5000 });
   });

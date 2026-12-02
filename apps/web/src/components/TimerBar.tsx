@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, ChevronDown, Clock, Coffee, ExternalLink, Pause, Play, RotateCcw, Undo2, Utensils } from 'lucide-react';
 import { useRouterState } from '@tanstack/react-router';
 import { SearchBox } from './Search.tsx';
@@ -45,6 +45,12 @@ export function TimerBar() {
   const [revision, setRevision] = useState(false);
   const [breakMenu, setBreakMenu] = useState(false);
   const [back, setBack] = useState<'lunch' | 'break' | null>(null);
+  // The command palette's "Take a break" opens the same menu.
+  useEffect(() => {
+    const open = () => setBreakMenu(true);
+    window.addEventListener('mt:break', open);
+    return () => window.removeEventListener('mt:break', open);
+  }, []);
 
   const t = timer.data;
   const running = t?.running ?? null;

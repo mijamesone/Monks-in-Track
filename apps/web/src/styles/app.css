@@ -75,10 +75,13 @@ body {
     color var(--mt-theme-fade) ease;
 }
 
-:focus-visible {
-  outline: none;
-  box-shadow: var(--mt-focus);
-  border-radius: var(--mt-radius-sm);
+/* In the base layer so a field inside a framed box can turn it off with focus-visible:shadow-none. */
+@layer base {
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--mt-focus);
+    border-radius: var(--mt-radius-sm);
+  }
 }
 
 .num {

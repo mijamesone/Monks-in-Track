@@ -15,6 +15,7 @@ import {
   type Settings,
 } from '@monkstracker/core';
 import { ConflictError, NotFoundError, type Ctx } from '../lib/context.ts';
+import { diff, logActivity } from './activity.ts';
 import {
   mapCompany,
   mapEntry,
@@ -185,8 +186,9 @@ export function createProject(ctx: Ctx, input: ProjectInput): Project {
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(id, input.companyId, name, input.categoryId ?? defaultCategoryId(ctx), input.statusId ?? statusByKey(ctx, 'todo').id, now, now);
+  logActivity(ctx, { entity: 'project', entityId: id, action: 'created', projectId: id, after: { name } });
   const { companyId: _c, name: _n, categoryId: _cat, statusId: _st, ...rest } = input;
-  if (Object.keys(rest).length) return updateProject(ctx, id, rest);
+  if (Object.keys(rest).length) return updateProject(ctx, id, rest, { quiet: true });
   return getProjectRow(ctx, id);
 }
 
@@ -200,8 +202,9 @@ export function updateProject(
   ctx: Ctx,
   id: string,
   patch: Partial<ProjectInput> & { archived?: boolean; pinned?: boolean },
+  opts: { quiet?: boolean } = {},
 ): Project {
-  getProjectRow(ctx, id);
+  const old = getProjectRow(ctx, id);
   const sets: string[] = [];
   const values: unknown[] = [];
   if (patch.name !== undefined) {
@@ -232,8 +235,34 @@ export function updateProject(
     values.push(ctx.now(), id);
     ctx.db.prepare(`UPDATE projects SET ${sets.join(', ')} WHERE id = ?`).run(...values);
   }
-  return getProjectRow(ctx, id);
+  const updated = getProjectRow(ctx, id);
+  if (!opts.quiet) {
+    if (patch.archived !== undefined && (old.archivedAt === null) === patch.archived)
+      logActivity(ctx, { entity: 'project', entityId: id, action: patch.archived ? 'archived' : 'unarchived', projectId: id });
+    const d = diff(old as unknown as Record<string, unknown>, updated as unknown as Record<string, unknown>, [...PROJECT_ACTIVITY_FIELDS]);
+    if (d) logActivity(ctx, { entity: 'project', entityId: id, action: 'changed', projectId: id, ...d });
+  }
+  return updated;
 }
+
+const PROJECT_ACTIVITY_FIELDS = [
+  'name',
+  'companyId',
+  'reportName',
+  'reportGroupId',
+  'typeId',
+  'categoryId',
+  'statusId',
+  'priority',
+  'startDate',
+  'deadline',
+  'estimateMinutes',
+  'assignedBy',
+  'clientName',
+  'hulyUrl',
+  'description',
+  'notes',
+] as const;
 
 function projectEntries(ctx: Ctx, projectId: string) {
   return (ctx.db.prepare(`SELECT * FROM time_entries WHERE project_id = ?`).all(projectId) as Row[]).map(mapEntry);
@@ -360,6 +389,7 @@ export function createTask(ctx: Ctx, input: TaskInput): Task {
     );
   // Planning a new task is not working on it; adding a subtask is working on its parent.
   if (input.parentId) touchTask(ctx, input.parentId);
+  logActivity(ctx, { entity: 'task', entityId: id, action: 'created', projectId: input.projectId, taskId: id, after: { name: parsed.title, parentId: input.parentId ?? null } });
   return getTask(ctx, id);
 }
 
@@ -431,8 +461,16 @@ export function updateTask(ctx: Ctx, id: string, patch: TaskPatch): Task {
     ctx.db.prepare(`UPDATE tasks SET ${sets.join(', ')} WHERE id = ?`).run(...values);
     if (Object.keys(patch).some((k) => (patch as Record<string, unknown>)[k] !== undefined && !PLACEMENT_ONLY.has(k))) touchTask(ctx, id);
   }
-  return getTask(ctx, id);
+  const updated = getTask(ctx, id);
+  if (patch.archived !== undefined && (task.archivedAt === null) === patch.archived)
+    logActivity(ctx, { entity: 'task', entityId: id, action: patch.archived ? 'archived' : 'unarchived', projectId: task.projectId, taskId: id });
+  const d = diff(task as unknown as Record<string, unknown>, updated as unknown as Record<string, unknown>, [...TASK_ACTIVITY_FIELDS]);
+  if (d) logActivity(ctx, { entity: 'task', entityId: id, action: 'changed', projectId: task.projectId, taskId: id, ...d });
+  return updated;
 }
+
+/** Task fields whose changes appear in Activity. Plan order and columns are left out: they change all day. */
+const TASK_ACTIVITY_FIELDS = ['name', 'description', 'statusId', 'priority', 'dueDate', 'plannedDate', 'startDate', 'estimateMinutes', 'hulyUrl', 'hulyKey'] as const;
 
 /** Open (not done, not rejected, not archived) descendants of a task. */
 export function openSubtaskIds(ctx: Ctx, taskId: string): string[] {
@@ -467,7 +505,18 @@ export function moveTask(ctx: Ctx, id: string, to: { projectId: string; parentId
     ctx.db.prepare(`UPDATE tasks SET project_id = ?, updated_at = ? WHERE id IN (${marks})`).run(to.projectId, now, ...moving);
     ctx.db.prepare(`UPDATE tasks SET parent_id = ? WHERE id = ?`).run(to.parentId, id);
     ctx.db.prepare(`UPDATE time_entries SET project_id = ?, updated_at = ? WHERE task_id IN (${marks})`).run(to.projectId, now, ...moving);
+    ctx.db.prepare(`UPDATE activity SET project_id = ? WHERE task_id IN (${marks})`).run(to.projectId, ...moving);
   })();
+  if (task.parentId !== to.parentId || task.projectId !== to.projectId)
+    logActivity(ctx, {
+      entity: 'task',
+      entityId: id,
+      action: 'moved',
+      projectId: to.projectId,
+      taskId: id,
+      before: { projectId: task.projectId, parentId: task.parentId },
+      after: { projectId: to.projectId, parentId: to.parentId },
+    });
   return getTask(ctx, id);
 }
 
@@ -572,6 +621,7 @@ export function createRevision(
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(id, projectId, input.taskId ?? null, number, input.title.trim(), input.description ?? null, input.requestedBy ?? null, input.requestedAt ?? ctx.now(), ctx.now());
+  logActivity(ctx, { entity: 'revision', entityId: id, action: 'revision_added', projectId, taskId: input.taskId ?? null, after: { number, title: input.title.trim() } });
   return getRevision(ctx, id);
 }
 
@@ -593,7 +643,10 @@ export function updateRevision(ctx: Ctx, id: string, patch: { title?: string; de
       status === 'done' ? (r.completedAt ?? ctx.now()) : null,
       id,
     );
-  return getRevision(ctx, id);
+  const updated = getRevision(ctx, id);
+  const d = diff(r as unknown as Record<string, unknown>, updated as unknown as Record<string, unknown>, ['title', 'status']);
+  if (d) logActivity(ctx, { entity: 'revision', entityId: id, action: 'revision_changed', projectId: r.projectId, taskId: r.taskId, before: { number: r.number, ...d.before }, after: { number: r.number, ...d.after } });
+  return updated;
 }
 
 export function listRevisions(ctx: Ctx, projectId: string) {

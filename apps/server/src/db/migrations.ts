@@ -285,4 +285,13 @@ export const MIGRATIONS: readonly string[] = [
   `
   ALTER TABLE projects ADD COLUMN pinned_at INTEGER;
   `,
+  // 4 · version 0.5.0: activity by project and task; notes looked up by project and task.
+  `
+  ALTER TABLE activity ADD COLUMN project_id TEXT;
+  ALTER TABLE activity ADD COLUMN task_id TEXT;
+  CREATE INDEX activity_project ON activity(project_id, at);
+  CREATE INDEX activity_task ON activity(task_id, at);
+  CREATE INDEX notes_project ON notes(project_id, created_at);
+  CREATE INDEX notes_task ON notes(task_id, created_at);
+  `,
 ];

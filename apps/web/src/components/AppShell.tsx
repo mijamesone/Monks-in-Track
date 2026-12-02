@@ -12,6 +12,8 @@ import { TimerBar } from './TimerBar.tsx';
 import { WorkdayFlowsProvider } from './WorkdayFlows.tsx';
 import { Toaster } from './Toaster.tsx';
 import { LockScreen } from './LockScreen.tsx';
+import { TaskPanel } from './TaskPanel.tsx';
+import { CommandPalette } from './Search.tsx';
 
 export function AppShell() {
   const catalog = useCatalog();
@@ -50,6 +52,8 @@ export function AppShell() {
         </div>
       </div>
       <QuickAdd />
+      <TaskPanel />
+      <CommandPalette />
       <LunchFlow />
       <Toaster />
       <LockScreen />

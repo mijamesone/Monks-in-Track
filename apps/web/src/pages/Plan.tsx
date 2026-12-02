@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate } from '@tanstack/react-router';
 import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight, ExternalLink, MoreHorizontal, Play, Plus, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { openTaskPanel } from '../components/TaskPanel.tsx';
 import { Button, EmptyState, StatusChip, StatusRing, Tag, dueTone, projectColor, statusVar } from '../components/ui.tsx';
 import { useStartTimer } from '../lib/actions.ts';
 import { patch, post } from '../lib/api.ts';
@@ -408,14 +408,13 @@ function useTaskBits(task: Task) {
   const timer = useTimer();
   const { start } = useStartTimer();
   const complete = useAction<{ id: string }, unknown>((b) => `/api/tasks/${b.id}/complete`);
-  const navigate = useNavigate();
   const status = catalog.data?.statuses.find((s) => s.id === task.statusId);
   const project = projects.data?.find((p) => p.id === task.projectId);
   return {
     /** A click on the card itself (not on its buttons, checkbox or links) opens the task in its project. */
     openOnClick: (e: React.MouseEvent) => {
       if ((e.target as HTMLElement).closest('button, input, a, select, label, textarea')) return;
-      void navigate({ to: '/projects/$projectId', params: { projectId: task.projectId }, search: { task: task.id } });
+      openTaskPanel({ taskId: task.id, projectId: task.projectId });
     },
     status,
     project,
@@ -643,17 +642,16 @@ function RunningStrip({ task }: { task: Task }) {
   );
 }
 
-/** The task name links to the task in its project (keyboard users get the same as a card click). */
+/** The task name opens the task panel (keyboard users get the same as a card click). */
 function TaskLink({ task, className }: { task: Task; className: string }) {
   return (
-    <Link
-      to="/projects/$projectId"
-      params={{ projectId: task.projectId }}
-      search={{ task: task.id }}
+    <button
+      type="button"
       draggable={false}
-      className={`${className} text-text no-underline hover:text-accent-ink hover:underline`}
+      onClick={() => openTaskPanel({ taskId: task.id, projectId: task.projectId })}
+      className={`${className} min-w-0 cursor-pointer text-left text-text hover:text-accent-ink hover:underline`}
     >
       {task.name}
-    </Link>
+    </button>
   );
 }

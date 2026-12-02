@@ -24,6 +24,7 @@ import {
 import { ConflictError, NotFoundError, type Ctx } from '../lib/context.ts';
 import { mapEntry, mapTask, toTaskRef, type Entry } from './rows.ts';
 import { getProjectRow, getSettings, getTask, touchTask } from './structure.ts';
+import { logActivity } from './activity.ts';
 
 type Row = Record<string, unknown>;
 
@@ -252,6 +253,8 @@ export function completeTask(ctx: Ctx, taskId: string, opts: { completeSubtasks?
        WHERE id = ? AND status_id NOT IN (SELECT id FROM statuses WHERE is_rejected = 1)`,
     );
     for (const id of ids) stmt.run(done.id, at, at, id);
+    const projectId = getTask(ctx, taskId).projectId;
+    for (const p of previous) logActivity(ctx, { entity: 'task', entityId: p.id, action: 'completed', projectId, taskId: p.id, before: { statusId: p.statusId }, after: { statusId: done.id } });
     touchTask(ctx, taskId);
     interacted(ctx, at);
     return { completed: ids, previous, stoppedEntryId: stopped, ...completionNote(ctx, taskId) };
@@ -384,6 +387,15 @@ function workdayFor(ctx: Ctx, at: number): string | null {
 export function addManualEntry(ctx: Ctx, input: ManualEntryInput): Entry {
   checkTarget(ctx, { projectId: input.projectId, taskId: input.taskId, kind: input.kind, revisionRoundId: input.revisionRoundId ?? null });
   if (input.endedAt > ctx.now()) throw new RuleError('end_in_future', 'A manual entry cannot end in the future.');
+  if (input.projectId)
+    logActivity(ctx, {
+      entity: 'entry',
+      entityId: 'manual',
+      action: 'time_added',
+      projectId: input.projectId,
+      taskId: input.taskId,
+      after: { startedAt: input.startedAt, endedAt: input.endedAt, kind: input.kind },
+    });
   return insertEntry(
     ctx,
     {
@@ -427,12 +439,24 @@ export function updateEntry(ctx: Ctx, id: string, patch: EntryPatch): Entry {
       `UPDATE time_entries SET project_id = ?, task_id = ?, kind = ?, revision_round_id = ?, started_at = ?, ended_at = ?, note = ?, updated_at = ? WHERE id = ?`,
     )
     .run(next.projectId, next.taskId, next.kind, next.revisionRoundId ?? null, next.startedAt, next.endedAt, patch.note === undefined ? e.note : patch.note, ctx.now(), id);
+  if (next.projectId && e.endedAt !== null && (e.startedAt !== next.startedAt || e.endedAt !== next.endedAt || e.taskId !== next.taskId || e.projectId !== next.projectId))
+    logActivity(ctx, {
+      entity: 'entry',
+      entityId: id,
+      action: 'time_changed',
+      projectId: next.projectId,
+      taskId: next.taskId,
+      before: { startedAt: e.startedAt, endedAt: e.endedAt },
+      after: { startedAt: next.startedAt, endedAt: next.endedAt },
+    });
   return getEntry(ctx, id);
 }
 
 export function deleteEntry(ctx: Ctx, id: string): { deleted: string } {
-  getEntry(ctx, id);
+  const e = getEntry(ctx, id);
   ctx.db.prepare(`DELETE FROM time_entries WHERE id = ?`).run(id);
+  if (e.projectId)
+    logActivity(ctx, { entity: 'entry', entityId: id, action: 'time_deleted', projectId: e.projectId, taskId: e.taskId, before: { startedAt: e.startedAt, endedAt: e.endedAt } });
   return { deleted: id };
 }
 

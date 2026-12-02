@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, Pause, Play } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
-import { Link, useRouterState } from '@tanstack/react-router';
+import { useRouterState } from '@tanstack/react-router';
+import { openTaskPanel } from '../components/TaskPanel.tsx';
 import { Button, Card, Chip, CompanyDot, EmptyState, Label, StatusChip, StatusRing, Tag, companyColor, dueTone, statusVar } from '../components/ui.tsx';
 import { useStartTimer } from '../lib/actions.ts';
 import { useCompany } from '../lib/company.tsx';
@@ -334,9 +335,9 @@ function FocusList({ title, tasks, emptyText }: { title: string; tasks: Task[]; 
                 <motion.li key={task.id} layout initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="flex items-center gap-3 border-t border-divider px-5 py-2 text-sm">
                   <StatusRing color={status ? `var(--mt-st-${statusVar(status)})` : 'var(--mt-text-4)'} done={isDone} />
                   <span className={`min-w-0 flex-1 truncate ${isDone ? 'text-text-3 line-through' : ''}`}>
-                    <Link to="/projects/$projectId" params={{ projectId: task.projectId }} search={{ task: task.id }} className="text-inherit no-underline hover:text-accent-ink hover:underline">
+                    <button type="button" onClick={() => openTaskPanel({ taskId: task.id, projectId: task.projectId })} className="text-left text-inherit hover:text-accent-ink hover:underline">
                       {task.name}
-                    </Link>
+                    </button>
                     <span className="text-text-3 no-underline"> · {project?.reportName ?? project?.name}</span>
                   </span>
                   {task.hulyKey && (
