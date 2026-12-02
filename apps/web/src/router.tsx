@@ -18,7 +18,13 @@ const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: '/', component: Dashboard }),
   createRoute({ getParentRoute: () => rootRoute, path: '/plan', component: Plan }),
   createRoute({ getParentRoute: () => rootRoute, path: '/projects', component: Projects }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/projects/$projectId', component: ProjectDetail }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/projects/$projectId',
+    component: ProjectDetail,
+    // From Plan and Home: /projects/<id>?task=<id> opens the project with that task highlighted.
+    validateSearch: (s: Record<string, unknown>): { task?: string } => ({ task: typeof s.task === 'string' && s.task ? s.task : undefined }),
+  }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/time',

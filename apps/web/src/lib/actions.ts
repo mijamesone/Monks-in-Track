@@ -27,6 +27,9 @@ export function useStartTimer() {
         setPending(false);
         void qc.invalidateQueries({ queryKey: keys.timer });
         void qc.invalidateQueries({ queryKey: keys.workday });
+        // Starting can move a To Do task to In Progress: refresh the Plan, Home and project lists too.
+        void qc.invalidateQueries({ queryKey: ['plan'] });
+        void qc.invalidateQueries({ queryKey: ['projects'] });
       }
     },
     [qc],

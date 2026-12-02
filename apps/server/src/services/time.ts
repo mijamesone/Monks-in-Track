@@ -156,8 +156,21 @@ export function startTimer(ctx: Ctx, target: TimerTarget, opts: StartOptions = {
     if (plan.close) closeEntry(ctx, plan.close.id, plan.close.endedAt);
     interacted(ctx, at);
     if (!plan.open) return running!;
-    return insertEntry(ctx, plan.open, 'timer');
+    const entry = insertEntry(ctx, plan.open, 'timer');
+    if (target.taskId) markStarted(ctx, target.taskId, at);
+    return entry;
   })();
+}
+
+/** Starting work on a To Do task moves it to In Progress, so the Plan and messages show it is under way. */
+function markStarted(ctx: Ctx, taskId: string, at: number) {
+  const row = ctx.db
+    .prepare(`SELECT s.key AS key FROM tasks t JOIN statuses s ON s.id = t.status_id WHERE t.id = ?`)
+    .get(taskId) as { key: string } | undefined;
+  if (row?.key !== 'todo') return;
+  const prog = ctx.db.prepare(`SELECT id FROM statuses WHERE key = 'in_progress' LIMIT 1`).get() as { id: string } | undefined;
+  if (!prog) return;
+  ctx.db.prepare(`UPDATE tasks SET status_id = ?, updated_at = ?, touched_at = ? WHERE id = ?`).run(prog.id, at, at, taskId);
 }
 
 /** Pause and stop are the same operation (rule 5); resume is startTimer on the same target. */

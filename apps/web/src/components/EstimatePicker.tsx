@@ -94,7 +94,7 @@ export function EstimateInput({
 }
 
 /** Compact estimate for a task row: shows the estimate; click to pick one in a small panel. Saves at once. */
-export function EstimateButton({ minutes, label, onSave }: { minutes: number | null; label: string; onSave: (m: number | null) => void }) {
+export function EstimateButton({ minutes, label, onSave, emptyText = 'est.' }: { minutes: number | null; label: string; onSave: (m: number | null) => void; emptyText?: string }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(minutesText(minutes));
   const box = useRef<HTMLDivElement>(null);
@@ -129,7 +129,7 @@ export function EstimateButton({ minutes, label, onSave }: { minutes: number | n
         onClick={() => setOpen(!open)}
         className={`num min-h-7 w-[62px] rounded-[6px] border px-1.5 text-right text-[13px] ${open ? 'border-accent' : 'border-transparent hover:border-line'} ${minutes === null ? 'text-text-3' : 'text-text-2'}`}
       >
-        {minutes === null ? 'est.' : minutesText(minutes)}
+        {minutes === null ? emptyText : minutesText(minutes)}
       </button>
       {open && (
         <div className="mt-themed absolute top-full right-0 z-20 mt-1 flex w-[300px] flex-col gap-2 rounded-card border border-line bg-surface p-3 shadow-[0_12px_32px_rgba(10,10,10,0.14)]">

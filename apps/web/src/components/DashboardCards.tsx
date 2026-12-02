@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { AlertTriangle, ArrowRight, CalendarClock, Check, Play, Plus } from 'lucide-react';
+import { AlertOctagon, AlertTriangle, ArrowRight, BellRing, CalendarClock, Check, CheckCircle2, Play, Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useStartTimer } from '../lib/actions.ts';
 import { post } from '../lib/api.ts';
@@ -160,32 +160,64 @@ export function AlertsCard({ data, morningCopied, workdayOpen }: { data: Dashboa
   const ctx = timer.data?.runningContext;
   const running = timer.data?.running;
   const overEstimate = !!(running && ctx?.estimateMinutes && ctx.priorMs + ((timer.data?.now ?? Date.now()) - running.startedAt) > ctx.estimateMinutes * MINUTE);
-  const items: { key: string; text: string; to?: '/time' | '/plan' }[] = [];
-  if (data?.alerts.overlapsToday) items.push({ key: 'overlap', text: `${data.alerts.overlapsToday} overlapping time ${data.alerts.overlapsToday > 1 ? 'entries' : 'entry'} today`, to: '/time' });
-  if (data && data.alerts.todayEstimateMinutes > capacity) items.push({ key: 'capacity', text: `Today is planned for ${duration(data.alerts.todayEstimateMinutes * MINUTE)}, more than ${duration(capacity * MINUTE)}`, to: '/plan' });
-  if (data?.alerts.overdue) items.push({ key: 'overdue', text: `${data.alerts.overdue} overdue deadline${data.alerts.overdue > 1 ? 's' : ''}` });
-  if (overEstimate) items.push({ key: 'estimate', text: `${ctx?.taskName ?? ctx?.projectName} is over its estimate` });
-  if (workdayOpen && morningCopied === false) items.push({ key: 'morning', text: 'Morning message not copied yet' });
+  // Each alert has a type, and each type a brand colour: urgent coral, warning amber, reminder purple.
+  type Tone = 'urgent' | 'warning' | 'reminder';
+  const items: { key: string; text: string; tone: Tone; to?: '/time' | '/plan' }[] = [];
+  if (data?.alerts.overdue) items.push({ key: 'overdue', tone: 'urgent', text: `${data.alerts.overdue} overdue deadline${data.alerts.overdue > 1 ? 's' : ''}` });
+  if (data?.alerts.overlapsToday)
+    items.push({ key: 'overlap', tone: 'urgent', text: `${data.alerts.overlapsToday} overlapping time ${data.alerts.overlapsToday > 1 ? 'entries' : 'entry'} today`, to: '/time' });
+  if (overEstimate) items.push({ key: 'estimate', tone: 'warning', text: `${ctx?.taskName ?? ctx?.projectName} is over its estimate` });
+  if (data && data.alerts.todayEstimateMinutes > capacity)
+    items.push({ key: 'capacity', tone: 'warning', text: `Today is planned for ${duration(data.alerts.todayEstimateMinutes * MINUTE)}, more than ${duration(capacity * MINUTE)}`, to: '/plan' });
+  if (workdayOpen && morningCopied === false) items.push({ key: 'morning', tone: 'reminder', text: 'Morning message not copied yet' });
+  const look: Record<Tone, { bg: string; fg: string; solid: string; on: string; Icon: typeof AlertTriangle; label: string }> = {
+    urgent: { bg: 'var(--mt-tag-red-bg)', fg: 'var(--mt-tag-red-fg)', solid: 'var(--mt-coral)', on: '#0a0a0a', Icon: AlertOctagon, label: 'Urgent' },
+    warning: { bg: 'var(--mt-tag-amber-bg)', fg: 'var(--mt-tag-amber-fg)', solid: 'var(--mt-amber)', on: '#0a0a0a', Icon: AlertTriangle, label: 'Warning' },
+    reminder: { bg: 'var(--mt-tag-purple-bg)', fg: 'var(--mt-tag-purple-fg)', solid: 'var(--mt-accent)', on: '#ffffff', Icon: BellRing, label: 'Reminder' },
+  };
+  const top = items[0] ? look[items[0].tone] : null;
   return (
-    <Card className="px-5 pt-4 pb-3" label="Alerts">
-      <CardTitle count={items.length}>Alerts</CardTitle>
-      {items.length === 0 ? (
-        <Empty>All clear.</Empty>
-      ) : (
-        <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
-          {items.map((a) => (
-            <li key={a.key} className="flex items-center gap-2 text-sm">
-              <AlertTriangle size={14} className="shrink-0 text-amber" aria-hidden="true" />
-              <span className="min-w-0 flex-1">{a.text}</span>
-              {a.to && (
-                <Link to={a.to} className="inline-flex items-center gap-1 text-xs font-semibold text-accent-ink hover:underline">
-                  Open <ArrowRight size={12} aria-hidden="true" />
-                </Link>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+    <Card className="overflow-hidden" label="Alerts">
+      <div aria-hidden="true" className="h-1" style={{ background: top ? top.solid : 'var(--mt-success)' }} />
+      <div className="px-5 pt-3.5 pb-4">
+        <div className="flex items-center justify-between gap-2 pb-2.5">
+          <h2 className="m-0 flex items-center gap-2 text-[15px] font-semibold">
+            Alerts
+            {items.length > 0 && (
+              <span className="num inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold" style={{ background: top!.solid, color: top!.on }}>
+                {items.length}
+              </span>
+            )}
+          </h2>
+        </div>
+        {items.length === 0 ? (
+          <p className="m-0 flex items-center gap-2 rounded-field px-3 py-2 text-sm" style={{ background: 'var(--mt-tag-green-bg)', color: 'var(--mt-tag-green-fg)' }}>
+            <CheckCircle2 size={15} aria-hidden="true" /> All clear.
+          </p>
+        ) : (
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {items.map((a) => {
+              const l = look[a.tone];
+              return (
+                <li key={a.key} className="flex items-center gap-2.5 rounded-field py-2 pr-2 pl-2.5 text-[13px]" style={{ background: l.bg, color: l.fg }}>
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px]" style={{ background: l.solid, color: l.on }} title={l.label}>
+                    <l.Icon size={13} strokeWidth={2.4} aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1 font-medium">
+                    <span className="sr-only">{l.label}: </span>
+                    {a.text}
+                  </span>
+                  {a.to && (
+                    <Link to={a.to} className="inline-flex shrink-0 items-center gap-1 rounded-[6px] px-1.5 py-1 text-xs font-semibold no-underline hover:bg-surface/60" style={{ color: l.fg }}>
+                      Open <ArrowRight size={12} aria-hidden="true" />
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
     </Card>
   );
 }

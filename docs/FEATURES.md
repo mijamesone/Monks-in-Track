@@ -6,7 +6,7 @@ Every feature the app has today, where it currently lives on screen, and whether
 
 **Test column.** `e2e: m4` means a step in `e2e/suites/m4-workday.mjs` uses this feature through the real interface. `server` means it is covered by the API tests only (`pnpm test`). `none` means no automated check yet: verify it by hand after a redesign.
 
-Last updated: version 0.4.0 (changes from real use are listed in the 0.2.0, 0.3.0 and 0.4.0 sections below).
+Last updated: version 0.4.1 (changes from real use are listed in the 0.2.0, 0.3.0, 0.4.0 and 0.4.1 sections below).
 
 ## App frame
 
@@ -227,6 +227,16 @@ Last updated: version 0.4.0 (changes from real use are listed in the 0.2.0, 0.3.
 | Quick add like ClickUp's Create Task: big name field, Project and Plan for chips, black Add | Q anywhere | e2e: m2, m5-plan |
 | Dark toasts; marking a task done offers Undo (button or Ctrl Z) | Bottom left | server: v040 (previous statuses) |
 | Settings sections with a title and one grey line, Notion style | Settings | e2e: m2, v030 |
+
+## Added in 0.4.1 (your comments on 0.4.0)
+
+| Feature | Where it is now | Test |
+|---|---|---|
+| Click a task (card, row or its name) to open it in its project, scrolled to and highlighted, with its subtasks; edit it there | Plan (List and Board), Home › Today's focus | e2e: v041 |
+| The running task's card is tinted purple with a Running badge, today's time, time left and a moving estimate bar; it pulses when you press play | Plan (List and Board); project task list (tinted row) | e2e: v041 |
+| Starting a timer on a To Do task moves it to In Progress (other statuses are left alone) | Everywhere a timer starts | server: v040; e2e: v041 |
+| Alerts in brand colours by type: urgent coral (overdue, overlapping time), warning amber (over estimate, over capacity), reminder purple (message not copied); the card's top edge takes the most serious colour; green when all clear | Home › Alerts | e2e: v041 |
+| Project properties edit in place: name, Status, Company, Category, Client, Estimate, Deadline, Start date, Huly link, Report name, Assigned by | Project page | e2e: v041 (client, deadline) |
 
 ## Windows app (apps/desktop)
 

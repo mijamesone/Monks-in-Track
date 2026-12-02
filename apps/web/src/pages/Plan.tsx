@@ -1,12 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight, ExternalLink, MoreHorizontal, Play, Plus, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { Button, EmptyState, StatusChip, StatusRing, Tag, dueTone, projectColor, statusVar } from '../components/ui.tsx';
 import { useStartTimer } from '../lib/actions.ts';
 import { patch, post } from '../lib/api.ts';
 import { useCompany } from '../lib/company.tsx';
-import { dueLabel, duration, MINUTE } from '../lib/format.ts';
-import { useAction, useCatalog, usePlanBoard, useProjects, useTimer, type PlanBoard } from '../lib/queries.ts';
+import { clock, dueLabel, duration, MINUTE } from '../lib/format.ts';
+import { useAction, useCatalog, useNow, usePlanBoard, useProjects, useTimer, type PlanBoard } from '../lib/queries.ts';
 import type { Bucket, Task } from '../lib/types.ts';
 
 type Column = { id: Bucket; title: string; empty: string; color: string; col: string };
@@ -407,9 +408,15 @@ function useTaskBits(task: Task) {
   const timer = useTimer();
   const { start } = useStartTimer();
   const complete = useAction<{ id: string }, unknown>((b) => `/api/tasks/${b.id}/complete`);
+  const navigate = useNavigate();
   const status = catalog.data?.statuses.find((s) => s.id === task.statusId);
   const project = projects.data?.find((p) => p.id === task.projectId);
   return {
+    /** A click on the card itself (not on its buttons, checkbox or links) opens the task in its project. */
+    openOnClick: (e: React.MouseEvent) => {
+      if ((e.target as HTMLElement).closest('button, input, a, select, label, textarea')) return;
+      void navigate({ to: '/projects/$projectId', params: { projectId: task.projectId }, search: { task: task.id } });
+    },
     status,
     project,
     projectName: project?.reportName || project?.name || 'Project',
@@ -500,7 +507,8 @@ function PlanRow(props: ItemProps) {
         onDragStart={onDragStart}
         onDragEnd={onDragEnd}
         aria-label={task.name}
-        className={`group border-b border-divider px-2 text-sm ${selected ? 'bg-[var(--mt-col-progress)]' : 'hover:bg-surface-2'} ${bits.done ? '' : 'cursor-grab active:cursor-grabbing'}`}
+        onClick={bits.openOnClick}
+        className={`group border-b border-divider px-2 text-sm ${bits.running ? 'mt-running bg-[var(--mt-col-progress)] shadow-[inset_3px_0_0_var(--mt-accent)]' : selected ? 'bg-[var(--mt-col-progress)]' : 'hover:bg-surface-2'} ${bits.done ? 'cursor-pointer' : 'cursor-pointer active:cursor-grabbing'}`}
       >
         <div className={`${LIST_GRID} min-h-11 py-1.5`}>
           <input type="checkbox" aria-label={`Select ${task.name}`} checked={selected} onChange={onToggle} disabled={bits.done} className="size-4 accent-[var(--mt-accent)]" />
@@ -508,7 +516,7 @@ function PlanRow(props: ItemProps) {
             <StatusRing color={bits.status ? `var(--mt-st-${statusVar(bits.status)})` : 'var(--mt-text-4)'} done={bits.done} />
             <span className="flex min-w-0 flex-col">
               {parentName && <span className="truncate text-xs text-text-3">{parentName} ›</span>}
-              <span className={`truncate ${bits.done ? 'text-text-3 line-through' : ''}`}>{task.name}</span>
+              <TaskLink task={task} className={`truncate ${bits.done ? 'text-text-3 line-through' : ''}`} />
             </span>
             {subtasks > 0 && <span className="shrink-0 text-xs text-text-3">{subtasks} open subtask{subtasks > 1 ? 's' : ''}</span>}
             {task.plannedDate && <span className="shrink-0 text-xs text-text-3">on {task.plannedDate}</span>}
@@ -527,6 +535,11 @@ function PlanRow(props: ItemProps) {
           <span className="num text-right text-[13px] text-text-2">{task.estimateMinutes ? duration(task.estimateMinutes * MINUTE) : ''}</span>
           <RowActions task={task} bits={bits} more={more} setMore={setMore} />
         </div>
+        {bits.running && (
+          <div className="pb-2 pl-9 lg:max-w-[460px]">
+            <RunningStrip task={task} />
+          </div>
+        )}
         {more && !bits.done && (
           <div className="pb-2.5 pl-9">
             <MoreTools {...props} />
@@ -552,14 +565,17 @@ function PlanCard(props: ItemProps) {
         onDragStart={onDragStart}
         onDragEnd={onDragEnd}
         aria-label={task.name}
-        className={`group rounded-field border bg-surface px-3 py-2.5 text-sm shadow-[var(--mt-shadow)] ${selected ? 'border-accent ring-1 ring-accent' : 'border-line'} ${bits.done ? 'opacity-70' : 'cursor-grab active:cursor-grabbing'}`}
+        onClick={bits.openOnClick}
+        className={`group rounded-field border px-3 py-2.5 text-sm shadow-[var(--mt-shadow)] transition-colors ${
+          bits.running ? 'mt-running border-accent-line bg-[var(--mt-col-progress)] shadow-[inset_3px_0_0_var(--mt-accent)]' : 'bg-surface hover:border-[var(--mt-text-4)]'
+        } ${selected ? '!border-accent ring-1 ring-accent' : bits.running ? '' : 'border-line'} ${bits.done ? 'cursor-pointer opacity-70' : 'cursor-pointer active:cursor-grabbing'}`}
       >
         <div className="flex items-start gap-2.5">
           <input type="checkbox" aria-label={`Select ${task.name}`} checked={selected} onChange={onToggle} disabled={bits.done} className="mt-0.5 size-4 accent-[var(--mt-accent)]" />
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <div className="min-w-0">
               {parentName && <div className="truncate text-xs text-text-3">{parentName} ›</div>}
-              <div className={`leading-snug font-medium ${bits.done ? 'text-text-3 line-through' : ''}`}>{task.name}</div>
+              <TaskLink task={task} className={`block leading-snug font-medium ${bits.done ? 'text-text-3 line-through' : ''}`} />
               <div className="mt-0.5 flex items-center gap-1.5 text-xs text-text-3">
                 <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-[2px]" style={{ background: projectColor(task.projectId) }} />
                 <span className="truncate">{bits.projectName}</span>
@@ -579,6 +595,11 @@ function PlanCard(props: ItemProps) {
             </div>
           </div>
         </div>
+        {bits.running && (
+          <div className="mt-2.5">
+            <RunningStrip task={task} />
+          </div>
+        )}
         <div className="mt-2 flex justify-end empty:hidden">
           <RowActions task={task} bits={bits} more={more} setMore={setMore} />
         </div>
@@ -589,5 +610,50 @@ function PlanCard(props: ItemProps) {
         )}
       </li>
     </>
+  );
+}
+
+/** Live line on the running task: time today and the estimate bar with moving stripes. */
+function RunningStrip({ task }: { task: Task }) {
+  const timer = useTimer();
+  const now = useNow(timer.data?.now);
+  const r = timer.data?.running;
+  const ctx = timer.data?.runningContext;
+  if (!r || !ctx || r.taskId !== task.id) return null;
+  const elapsed = now - r.startedAt;
+  const today = ctx.todayPriorMs + elapsed;
+  const est = ctx.estimateMinutes ? ctx.estimateMinutes * MINUTE : null;
+  const used = ctx.priorMs + elapsed;
+  const over = est !== null && used > est;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center gap-2 text-xs">
+        <span className="inline-flex items-center gap-1.5 rounded-chip bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-on-accent">
+          <span className="mt-live-dot" aria-hidden="true" /> Running
+        </span>
+        <span className="num font-semibold text-text">{clock(today)}</span>
+        {est !== null && <span className={`num ml-auto ${over ? 'font-medium text-danger' : 'text-text-3'}`}>{over ? `${clock(used - est)} over` : `${clock(est - used)} left`}</span>}
+      </div>
+      {est !== null && (
+        <div className="h-1.5 overflow-hidden rounded-full bg-[var(--mt-accent-line)]">
+          <div className="mt-progress-live h-1.5 rounded-full transition-[width] duration-700" style={{ width: `${Math.min(100, (used / est) * 100)}%`, background: over ? 'var(--mt-coral)' : 'var(--mt-accent)' }} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The task name links to the task in its project (keyboard users get the same as a card click). */
+function TaskLink({ task, className }: { task: Task; className: string }) {
+  return (
+    <Link
+      to="/projects/$projectId"
+      params={{ projectId: task.projectId }}
+      search={{ task: task.id }}
+      draggable={false}
+      className={`${className} text-text no-underline hover:text-accent-ink hover:underline`}
+    >
+      {task.name}
+    </Link>
   );
 }

@@ -42,3 +42,21 @@ describe('undo a completed task', () => {
     expect(back.statusId).toBe(t.statusId);
   });
 });
+
+describe('starting a timer on a To Do task', () => {
+  it('moves it to In Progress, and leaves other statuses alone', async () => {
+    const h = harness(at(1, 9));
+    const { dm } = await seedRealProjects(h);
+    const cat = await h.catalog();
+    const st = (key: string) => cat.statuses.find((s: any) => s.key === key).id;
+    const a = (await h.send('POST', '/api/tasks', { projectId: dm.id, name: 'Fresh' })).body;
+    const b = (await h.send('POST', '/api/tasks', { projectId: dm.id, name: 'In review', statusId: st('in_review') })).body;
+    expect(a.statusId).toBe(st('todo'));
+    await h.send('POST', '/api/workday/start', {});
+    await h.send('POST', '/api/timer/start', { projectId: dm.id, taskId: a.id });
+    const statusOf = async (id: string) => ((await h.get(`/api/projects/${dm.id}/tasks`)).body as any[]).find((t) => t.id === id).statusId;
+    expect(await statusOf(a.id)).toBe(st('in_progress'));
+    await h.send('POST', '/api/timer/start', { projectId: dm.id, taskId: b.id });
+    expect(await statusOf(b.id)).toBe(st('in_review'));
+  });
+});
