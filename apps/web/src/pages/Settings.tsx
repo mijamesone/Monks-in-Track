@@ -7,21 +7,21 @@ import { SettingsMessages } from '../components/SettingsMessages.tsx';
 import type { Company, Status } from '../lib/types.ts';
 
 type Section = 'companies' | 'statuses' | 'messages' | 'groups' | 'huly' | 'theme' | 'backups' | 'security';
-const SECTIONS: { id: Section; label: string }[] = [
-  { id: 'companies', label: 'Companies' },
-  { id: 'statuses', label: 'Statuses and report wording' },
-  { id: 'messages', label: 'Messages (style, breaks, blockers)' },
-  { id: 'groups', label: 'Report groups' },
-  { id: 'huly', label: 'Huly codes' },
-  { id: 'theme', label: 'Theme and clock' },
-  { id: 'backups', label: 'Backups and reset' },
-  { id: 'security', label: 'Security (PIN)' },
+const SECTIONS: { id: Section; label: string; title: string; about: string }[] = [
+  { id: 'companies', label: 'Companies', title: 'Companies', about: 'The companies you work for. Each gets a colour, a short name and its own projects.' },
+  { id: 'statuses', label: 'Statuses and report wording', title: 'Statuses', about: 'Task and project statuses, and the words and emoji they use in your Discord messages.' },
+  { id: 'messages', label: 'Messages (style, breaks, blockers)', title: 'Messages', about: 'How your morning, evening and break messages are written.' },
+  { id: 'groups', label: 'Report groups', title: 'Report groups', about: 'Projects that appear together under one name in your messages.' },
+  { id: 'huly', label: 'Huly codes', title: 'Huly codes', about: 'Which project a Huly code like BLOG_ belongs to, so pasted links file themselves.' },
+  { id: 'theme', label: 'Theme and clock', title: 'Theme and clock', about: 'Light, dark or by time of day, and a 12 or 24-hour clock.' },
+  { id: 'backups', label: 'Backups and reset', title: 'Backups and reset', about: 'Daily copies of your data to a folder you choose, restoring them, and starting over.' },
+  { id: 'security', label: 'Security (PIN)', title: 'Security', about: 'A PIN that locks MonksTracker when you step away.' },
 ];
 
 export function Settings() {
   const [section, setSection] = useState<Section>('companies');
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-5">
+    <div className="mx-auto flex max-w-[1100px] flex-col gap-5">
       <h1 className="m-0 text-[22px] font-semibold tracking-[-0.01em]">Settings</h1>
       <div className="flex flex-col gap-5 md:flex-row">
         <nav aria-label="Settings sections" className="flex shrink-0 flex-row flex-wrap gap-1 md:w-56 md:flex-col">
@@ -31,14 +31,23 @@ export function Settings() {
               type="button"
               onClick={() => setSection(s.id)}
               aria-current={section === s.id}
-              className={`rounded-field px-3 py-2 text-left text-sm ${section === s.id ? 'bg-nav-active font-semibold text-on-nav-active' : 'text-text-2 hover:bg-surface-2'}`}
+              className={`rounded-[6px] px-2.5 py-[7px] text-left text-[13px] ${section === s.id ? 'bg-nav-active font-semibold text-on-nav-active' : 'text-text-2 hover:bg-hover hover:text-text'}`}
             >
               {s.label}
             </button>
           ))}
           <p className="mt-3 hidden px-3 text-xs text-text-3 md:block">Workday hours, lunch times, leave and sounds are not editable here yet.</p>
         </nav>
-        <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
+          {(() => {
+            const cur = SECTIONS.find((x) => x.id === section)!;
+            return (
+              <div className="flex flex-col gap-1 border-b border-divider pb-4">
+                <h2 className="m-0 text-[17px] font-semibold tracking-[-0.01em]">{cur.title}</h2>
+                <p className="m-0 text-[13px] text-text-3">{cur.about}</p>
+              </div>
+            );
+          })()}
           {section === 'companies' && <Companies />}
           {section === 'statuses' && <Statuses />}
           {section === 'messages' && <SettingsMessages />}
@@ -65,7 +74,7 @@ function Companies() {
   const companies = catalog.data?.companies ?? [];
   return (
     <Card className="flex flex-col gap-1 p-5">
-      <Label>Companies</Label>
+      <h3 className="m-0 text-[15px] font-semibold">Companies</h3>
       {companies.map((c, i) => (
         <CompanyRow key={c.id} company={c} index={i} />
       ))}
@@ -117,7 +126,7 @@ function Statuses() {
   return (
     <Card className="flex flex-col gap-1 p-5">
       <div className="flex flex-col gap-1 pb-2">
-        <Label>Statuses and how they read in Discord</Label>
+        <h3 className="m-0 text-[15px] font-semibold">Statuses and how they read in Discord</h3>
         <span className="text-sm text-text-2">A report line is the project, then the report text and emoji. Discord style: (MP) Mingle `In progress 🔃` · plain style: (MP) Mingle 🔃 In progress (choose in Messages).</span>
       </div>
       <div className="grid grid-cols-[minmax(0,1.3fr)_70px_minmax(0,1.3fr)_128px_150px] gap-3 px-1 pb-1 text-xs font-semibold text-text-3">
@@ -193,7 +202,7 @@ function Groups() {
   return (
     <Card className="flex flex-col gap-3 p-5">
       <div className="flex flex-col gap-1">
-        <Label>Report groups</Label>
+        <h3 className="m-0 text-[15px] font-semibold">Report groups</h3>
         <span className="text-sm text-text-2">Projects in one group merge into one report line when their status matches, like "DM &amp; DevM Blog". Assign projects on each project's Overview tab.</span>
       </div>
       {groups.length === 0 && <EmptyState title="No groups yet" />}
@@ -240,7 +249,7 @@ function HulyCodes() {
   return (
     <Card className="flex flex-col gap-3 p-5">
       <div className="flex flex-col gap-1">
-        <Label>Huly codes</Label>
+        <h3 className="m-0 text-[15px] font-semibold">Huly codes</h3>
         <span className="text-sm text-text-2">A pasted link like …/tracker/BLOG_-653 is filed under the project mapped to BLOG_. New codes are also learned the first time you paste one.</span>
       </div>
       {codes.map((c) => (
@@ -292,7 +301,7 @@ function Theme() {
   const set = (patch: Partial<typeof theme>) => save.mutate({ theme: { ...theme, ...patch } });
   return (
     <Card className="flex flex-col gap-4 p-5">
-      <Label>Theme</Label>
+      <h3 className="m-0 text-[15px] font-semibold">Theme</h3>
       <div role="radiogroup" aria-label="Theme" className="flex flex-wrap gap-2">
         {(
           [
@@ -324,7 +333,7 @@ function Theme() {
         </div>
       )}
       <div className="flex flex-col gap-2 border-t border-divider pt-4">
-        <Label>Clock</Label>
+        <h3 className="m-0 text-[15px] font-semibold">Clock</h3>
         <div role="radiogroup" aria-label="Clock" className="flex flex-wrap gap-2">
           {(
             [

@@ -65,7 +65,7 @@ export function TimerBar() {
 
   const workdayOpen = !!wd && !wd.workday.checkOutAt;
   const breakButtons = workdayOpen && !t?.break && (
-    <Button size="sm" variant="ghost" className="min-h-[34px]" onClick={() => setBreakMenu(true)} aria-label="Take a break" title="Lunch or a short break">
+    <Button size="sm" variant="ghost" className="min-h-[34px] shrink-0" onClick={() => setBreakMenu(true)} aria-label="Take a break" title="Lunch or a short break">
       <Coffee size={15} aria-hidden="true" /> Break <ChevronDown size={13} aria-hidden="true" />
     </Button>
   );
@@ -100,8 +100,8 @@ export function TimerBar() {
         </div>
       )}
       <div className="flex min-h-[54px] flex-wrap items-center gap-x-3 gap-y-2 px-5 py-2.5">
-        <span className="text-sm font-semibold">{title}</span>
-        <Chip>{workdayChip}</Chip>
+        <span className="shrink-0 text-sm font-semibold">{title}</span>
+        <Chip className="shrink-0">{workdayChip}</Chip>
         <SearchBox />
         <AnimatePresence mode="wait" initial={false}>
           {t?.break ? (
@@ -142,10 +142,9 @@ export function TimerBar() {
               exit={{ opacity: 0, y: -6 }}
             >
               <span className="mt-live-dot" aria-hidden="true" />
-              <span className="max-w-[200px] min-w-0 shrink truncate text-[13px] text-accent-ink" title={[ctx.projectName, ctx.taskName].filter(Boolean).join(' › ')}>
+              <span className="max-w-[170px] min-w-[60px] shrink truncate text-[13px] text-accent-ink" title={[ctx.projectName, ctx.taskName].filter(Boolean).join(' › ')}>
                 {ctx.taskName ?? ctx.projectName}
                 {ctx.taskName && <span className="opacity-75"> · {ctx.projectName}</span>}
-                {running.kind === 'revision' && ctx.revision && <span> · Revision {ctx.revision.number}</span>}
               </span>
               <span className="num shrink-0 text-sm font-semibold text-text" title="Today on this task">
                 {clock(todayTotal)}
@@ -162,7 +161,7 @@ export function TimerBar() {
                     <Check size={14} aria-hidden="true" />
                   </button>
                 )}
-                <button type="button" className={`${iconBtn} ${running.kind === 'revision' ? 'bg-[var(--mt-accent-line)]' : ''}`} onClick={() => setRevision(true)} aria-label="Revision mode" title="Revision mode">
+                <button type="button" className={`${iconBtn} ${running.kind === 'revision' ? 'bg-[var(--mt-accent-line)]' : ''}`} onClick={() => setRevision(true)} aria-label="Revision mode" title={running.kind === 'revision' && ctx.revision ? `Revision round ${ctx.revision.number}` : 'Revision mode'}>
                   <RotateCcw size={13} aria-hidden="true" /> {running.kind === 'revision' ? 'Revision on' : ''}
                 </button>
                 <button type="button" className={iconBtn} onClick={() => setEditing(true)} aria-label="Edit start time" title={`Started at ${timeOfDay(running.startedAt)}`}>

@@ -229,6 +229,11 @@ export function completeTask(ctx: Ctx, taskId: string, opts: { completeSubtasks?
         for (const t of tasks) if (t.parentId === id && t.archivedAt === null) (ids.push(t.id), stack.push(t.id));
       }
     }
+    // What each task was before, so the app can offer Undo.
+    const previous = ids
+      .map((id) => ctx.db.prepare(`SELECT id, status_id FROM tasks WHERE id = ?`).get(id) as { id: string; status_id: string })
+      .filter((r) => r.status_id !== done.id)
+      .map((r) => ({ id: r.id, statusId: r.status_id }));
     const stmt = ctx.db.prepare(
       `UPDATE tasks SET status_id = ?, completed_at = COALESCE(completed_at, ?), updated_at = ?
        WHERE id = ? AND status_id NOT IN (SELECT id FROM statuses WHERE is_rejected = 1)`,
@@ -236,7 +241,7 @@ export function completeTask(ctx: Ctx, taskId: string, opts: { completeSubtasks?
     for (const id of ids) stmt.run(done.id, at, at, id);
     touchTask(ctx, taskId);
     interacted(ctx, at);
-    return { completed: ids, stoppedEntryId: stopped, ...completionNote(ctx, taskId) };
+    return { completed: ids, previous, stoppedEntryId: stopped, ...completionNote(ctx, taskId) };
   })();
 }
 

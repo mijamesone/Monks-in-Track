@@ -29,3 +29,16 @@ describe('pinned projects', () => {
     expect(p1.lastActiveAt).toBeGreaterThanOrEqual(p0.lastActiveAt);
   });
 });
+
+describe('undo a completed task', () => {
+  it('returns the previous statuses, and setting them back reopens the task', async () => {
+    const h = harness(at(1, 9));
+    const { dm } = await seedRealProjects(h);
+    const t = (await h.send('POST', '/api/tasks', { projectId: dm.id, name: 'Undo me' })).body;
+    const r = (await h.send('POST', `/api/tasks/${t.id}/complete`, {})).body;
+    expect(r.previous).toEqual([{ id: t.id, statusId: t.statusId }]);
+    const back = (await h.send('PATCH', `/api/tasks/${t.id}`, { statusId: t.statusId })).body;
+    expect(back.completedAt).toBeNull();
+    expect(back.statusId).toBe(t.statusId);
+  });
+});

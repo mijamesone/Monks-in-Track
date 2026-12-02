@@ -6,15 +6,15 @@ Every feature the app has today, where it currently lives on screen, and whether
 
 **Test column.** `e2e: m4` means a step in `e2e/suites/m4-workday.mjs` uses this feature through the real interface. `server` means it is covered by the API tests only (`pnpm test`). `none` means no automated check yet: verify it by hand after a redesign.
 
-Last updated: version 0.3.0 (changes from real use are listed in the 0.2.0 and 0.3.0 sections below).
+Last updated: version 0.4.0 (changes from real use are listed in the 0.2.0, 0.3.0 and 0.4.0 sections below).
 
 ## App frame
 
 | Feature | Where it is now | Test |
 |---|---|---|
-| Navigation: Dashboard, Plan, Projects, Time, Calendar, Notes, Reports, Settings | Left sidebar | e2e: m2–m5 (by URL and links) |
-| Company switcher (All Companies / one company filter) | Left sidebar, top | none |
-| Quick add button and the **Q** shortcut | Sidebar bottom; key Q anywhere | e2e: m2 |
+| Navigation: Home (Dashboard), Plan, Projects, Time, Calendar, Notes, Reports, Settings | Black icon rail, far left (labels under the icons) | e2e: m2–m5 (by URL and links) |
+| Company switcher (All companies / one company filter) | Project sidebar, top | e2e: gate-phase1 |
+| Quick add button and the **Q** shortcut | Project sidebar bottom; key Q anywhere | e2e: m2 |
 | Theme by time of day (light from / dark from), or fixed light/dark | Automatic; set in Settings → Theme | none |
 | Offline banner when the local server cannot be reached | Top of content | none |
 | Heartbeat every 30 s; "timer kept running while you were away" review bar with Keep it all / Stop at … | Top of timer bar | server |
@@ -24,14 +24,14 @@ Last updated: version 0.3.0 (changes from real use are listed in the 0.2.0 and 0
 
 | Feature | Where it is now | Test |
 |---|---|---|
-| Workday chip: "Workday not started" / "Working since 09:07" / "Ended at 18:05" | Timer bar, left | e2e: m4 (indirect) |
-| Running timer: project › task, elapsed time, time left or over the estimate | Timer bar | e2e: m3 |
+| Page title and workday chip: "Workday not started" / "Working since 9:07 AM" / "Ended at 6:05 PM" | Top bar, left | e2e: m4 (indirect) |
+| Running timer chip: task · project, today's time on it, time left or over the estimate, Done, Revision, start time, Huly, Pause | Top bar, purple chip | e2e: m3, gate-phase1 |
 | Pause | Timer bar | none (server: stop) |
 | Done (complete the running task); "Finished 20m early / 45m over" message for tasks with an estimate | Timer bar; message bottom left | e2e: gate-phase1; server |
 | Revision mode (switch to a revision round and back; "Revision on") | Timer bar → dialog "Revision mode" | e2e: m3 |
 | Edit start time ("When did you start?"), refuses overlaps incl. lunch | Timer bar, clock button | e2e: m3; server |
 | Open the task in Huly | Timer bar, link icon | none |
-| Start lunch / Start a short break | Timer bar, right icons | e2e: m3 (via lunch prompt) |
+| Start lunch / Start a short break | Top bar, Break ▾ | e2e: m3 (via lunch prompt), v020 |
 | On a break: "until 14:41", Back to {task} | Timer bar | e2e: m3 |
 | Resume the last stopped task | Timer bar when idle | none |
 | Stays on one line at 1440 px, even with Revision on | Timer bar | e2e: m3 |
@@ -211,6 +211,22 @@ Last updated: version 0.3.0 (changes from real use are listed in the 0.2.0 and 0
 | Reset data: work data, or everything (backup folder and PIN kept); a full safety copy first; type RESET | Settings › Backups and reset | server: v030 |
 | Backup folder suggestions: Google Drive (Drive for desktop) and OneDrive folders found on this computer | Settings › Backups and reset | none (depends on the PC) |
 | Narrower estimate field | Project Overview, New project | none |
+
+## Added in 0.4.0 (design pass: styleguide v3, layout Option A)
+
+| Feature | Where it is now | Test |
+|---|---|---|
+| New look: ClickUp's system in Designmonks colours, Inter only (bundled, works offline); ink primary buttons, purple for anything that runs the timer; solid status pills, pastel tags, coloured due dates; dark theme keeps its colours | Everywhere | all e2e suites (same names and labels) |
+| Option A frame: black icon rail; project sidebar; top bar with page title, workday chip, search, timer chip and Break | Every screen | all e2e suites |
+| Project sidebar: + Create (Task or Project), Today's focus / This week / Revisions due with counts (red badge for revisions), Find a project, Pinned, companies that fold, each showing its 5 most active projects with "Show N more" | Left of every screen | server: v040 (activity, pins) |
+| Pin a project (hover a project in the sidebar, or "Pin to sidebar" on the project page) | Sidebar; project page | server: v040 |
+| Search (Ctrl K): pages, projects and open tasks; arrows and Enter to open | Top bar, centre | none |
+| Plan: List view (TODAY / THIS WEEK / BACKLOG groups that fold, columns Name, Project, Huly, Status, Due, Estimate) and Board view (tinted columns); the view is remembered; floating black bar for selected tasks, with Mark done | Plan | e2e: m5-plan (List view) |
+| Project page: brand-gradient cover, icon tile, properties in two columns (Status, Company, Category, Client, Estimate, Deadline, Huly, Tracked, Tasks), estimate bar (coral when over), Tasks / Overview / Time / Revisions tabs | Projects › a project | e2e: m2, v020 |
+| Projects list: icon tile per project, category tags, aligned columns; Board view with tinted status columns | Projects | e2e: gate-phase1, m2 |
+| Quick add like ClickUp's Create Task: big name field, Project and Plan for chips, black Add | Q anywhere | e2e: m2, m5-plan |
+| Dark toasts; marking a task done offers Undo (button or Ctrl Z) | Bottom left | server: v040 (previous statuses) |
+| Settings sections with a title and one grey line, Notion style | Settings | e2e: m2, v030 |
 
 ## Windows app (apps/desktop)
 

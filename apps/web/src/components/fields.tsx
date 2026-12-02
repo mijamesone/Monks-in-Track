@@ -3,7 +3,7 @@ import { cloneElement, isValidElement, useId, useState, type InputHTMLAttributes
 import { formatHHMM, getClockStyle } from '../lib/format.ts';
 
 const control =
-  'mt-themed min-h-10 w-full rounded-field border border-line bg-surface px-3 text-sm text-text placeholder:text-text-3 focus:border-accent';
+  'mt-themed min-h-9 w-full rounded-field border border-line bg-surface px-3 text-sm text-text placeholder:text-text-3 hover:border-[var(--mt-text-4)] focus:border-accent';
 
 /**
  * A labelled control. The label is linked to the control by id (not by wrapping it), so the

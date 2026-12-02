@@ -89,7 +89,7 @@ export function Backups() {
 
   return (
     <Card className="flex flex-col gap-5 p-5">
-      <Label>Backups</Label>
+      <h3 className="m-0 text-[15px] font-semibold">Backups</h3>
       <p className="m-0 text-sm text-text-2">
         A copy of all your data is saved once a day, at the time below or as soon as the app runs after it. A folder synced by OneDrive or Google Drive also keeps a copy off this computer.
       </p>
@@ -209,7 +209,7 @@ export function Security() {
 
   return (
     <Card className="flex flex-col gap-5 p-5">
-      <Label>Security</Label>
+      <h3 className="m-0 text-[15px] font-semibold">Security</h3>
       <p className="m-0 text-sm text-text-2">
         {pinSet
           ? 'A PIN is set. MonksTracker asks for it after the server restarts and after the idle time below. Timers keep running while locked.'
@@ -295,7 +295,7 @@ export function ResetData() {
   };
   return (
     <Card className="flex flex-col gap-4 border-danger/40 p-5">
-      <Label>Reset data</Label>
+      <h3 className="m-0 text-[15px] font-semibold">Reset data</h3>
       <p className="m-0 text-sm text-text-2">A full copy of your current data is saved first, so a reset can be undone by restoring that copy from Backups.</p>
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
         <legend className="sr-only">What to reset</legend>

@@ -237,7 +237,7 @@ export function Plan() {
               placeholder="Filter by task, project or Huly key"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-60 border-0 bg-transparent text-xs text-text outline-none placeholder:text-text-3"
+              className="w-60 border-0 bg-transparent text-xs text-text outline-none placeholder:text-text-3 focus-visible:shadow-none"
             />
           </label>
           <Button size="sm" variant="primary" className="mb-1.5 min-h-[30px] text-xs" onClick={() => window.dispatchEvent(new CustomEvent('mt:quick-add', { detail: { bucket: 'today' } }))}>

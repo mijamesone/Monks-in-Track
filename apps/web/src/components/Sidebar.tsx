@@ -188,7 +188,7 @@ export function Sidebar() {
           placeholder="Find a project…"
           value={find}
           onChange={(e) => setFind(e.target.value)}
-          className="min-w-0 flex-1 border-0 bg-transparent text-[13px] text-text outline-none placeholder:text-text-3"
+          className="min-w-0 flex-1 border-0 bg-transparent text-[13px] text-text outline-none placeholder:text-text-3 focus-visible:shadow-none"
         />
       </label>
 

@@ -70,7 +70,7 @@ export function SearchBox() {
   };
 
   return (
-    <div ref={box} className="relative mx-auto flex min-w-[150px] flex-[1_1_200px] justify-center">
+    <div ref={box} className="relative mx-auto flex min-w-[120px] flex-[1_1_0px] justify-center">
       <label className="flex min-h-[34px] w-full max-w-[420px] items-center gap-2 rounded-field border border-line bg-surface-2 px-3 text-[13px] text-text-3 focus-within:border-accent focus-within:bg-surface">
         <Search size={15} aria-hidden="true" />
         <input
@@ -89,7 +89,7 @@ export function SearchBox() {
             else if (e.key === 'Enter') (e.preventDefault(), pick(hits[active]));
             else if (e.key === 'Escape') (setOpen(false), input.current?.blur());
           }}
-          className="min-w-0 flex-1 border-0 bg-transparent text-[13px] text-text outline-none placeholder:text-text-3"
+          className="min-w-0 flex-1 border-0 bg-transparent text-[13px] text-text outline-none placeholder:text-text-3 focus-visible:shadow-none"
         />
         <kbd className="rounded-[4px] border border-line bg-surface px-1.5 font-sans text-[11px] whitespace-nowrap text-text-3">Ctrl K</kbd>
       </label>
@@ -98,7 +98,7 @@ export function SearchBox() {
           id="mt-search-results"
           role="listbox"
           aria-label="Search results"
-          className="absolute top-full z-40 m-0 mt-1 w-full max-w-[440px] list-none rounded-[10px] border border-line bg-surface p-1 shadow-[var(--mt-shadow-pop)]"
+          className="absolute top-full z-40 m-0 mt-1 w-full min-w-[380px] max-w-[440px] list-none rounded-[10px] border border-line bg-surface p-1 shadow-[var(--mt-shadow-pop)]"
         >
           {hits.length === 0 && <li className="px-3 py-2.5 text-[13px] text-text-3">Nothing matches “{q.trim()}”.</li>}
           {hits.map((h, i) => (

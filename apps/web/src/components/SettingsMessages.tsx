@@ -37,7 +37,7 @@ export function SettingsMessages() {
   return (
     <div className="flex flex-col gap-5">
       <Card className="flex flex-col gap-3 p-5">
-        <Label>Message style</Label>
+        <h3 className="m-0 text-[15px] font-semibold">Message style</h3>
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
           <legend className="sr-only">Message style</legend>
           {(
@@ -68,7 +68,7 @@ export function SettingsMessages() {
 
       <Card className="flex flex-col gap-3 p-5">
         <div className="flex flex-col gap-1">
-          <Label>Break messages</Label>
+          <h3 className="m-0 text-[15px] font-semibold">Break messages</h3>
           <span className="text-sm text-text-2">
             Offered when you take a short break. Write <code className="rounded bg-surface-2 px-1">{'{time}'}</code> where the length goes: “Unavailable for {'{time}'}” becomes “{breakMessage('Unavailable for {time}', 15)}”.
           </span>
@@ -113,7 +113,7 @@ export function SettingsMessages() {
 
       <Card className="flex flex-col gap-3 p-5">
         <div className="flex flex-col gap-1">
-          <Label>Blocker buttons</Label>
+          <h3 className="m-0 text-[15px] font-semibold">Blocker buttons</h3>
           <span className="text-sm text-text-2">The buttons in Start and End Workday. “Asks how bad” offers Mild, Moderate and Severe.</span>
         </div>
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0" aria-label="Blocker buttons">
