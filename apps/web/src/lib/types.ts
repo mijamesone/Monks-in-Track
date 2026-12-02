@@ -145,6 +145,7 @@ export interface Task {
   statusId: string;
   planBucket: Bucket;
   plannedDate?: string | null;
+  startDate?: string | null;
   dueDate?: string | null;
   estimateMinutes: number | null;
   hulyUrl: string | null;

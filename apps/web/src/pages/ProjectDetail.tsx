@@ -1,6 +1,7 @@
 import { Link, useParams, useSearch } from '@tanstack/react-router';
 import { ActivityFeed } from '../components/ActivityFeed.tsx';
 import { NotesPanel } from '../components/NotesPanel.tsx';
+import { Gantt } from '../components/Gantt.tsx';
 import { openTaskPanel } from '../components/TaskPanel.tsx';
 import {
   Archive,
@@ -59,7 +60,7 @@ import {
   type TaskWithTime,
 } from '../lib/queries.ts';
 
-type Tab = 'tasks' | 'overview' | 'time' | 'revisions' | 'notes' | 'activity';
+type Tab = 'tasks' | 'timeline' | 'overview' | 'time' | 'revisions' | 'notes' | 'activity';
 
 export function ProjectDetail() {
   const { projectId } = useParams({ from: '/projects/$projectId' });
@@ -301,7 +302,7 @@ export function ProjectDetail() {
         )}
 
         <div role="tablist" aria-label="Project sections" className="flex gap-0.5 border-b border-line">
-          {(['tasks', 'overview', 'time', 'revisions', 'notes', 'activity'] as Tab[]).map((t) => (
+          {(['tasks', 'timeline', 'overview', 'time', 'revisions', 'notes', 'activity'] as Tab[]).map((t) => (
             <button
               key={t}
               role="tab"
@@ -322,6 +323,7 @@ export function ProjectDetail() {
             {tab === 'overview' && <Overview project={p} />}
             {tab === 'time' && <TimeTab project={p} />}
             {tab === 'revisions' && <Revisions project={p} />}
+            {tab === 'timeline' && <Gantt projectId={p.id} />}
             {tab === 'notes' && <NotesPanel projectId={p.id} />}
             {tab === 'activity' && (
               <Card className="p-5">

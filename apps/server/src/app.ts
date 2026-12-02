@@ -24,6 +24,7 @@ import * as C from './services/catalog.ts';
 import * as A from './services/activity.ts';
 import * as N from './services/notes.ts';
 import * as K from './services/calendar.ts';
+import * as G from './services/timeline.ts';
 import { analytics } from './services/analytics.ts';
 import { backupNow, listBackups, resetData, restoreBackup, suggestBackupFolders } from './services/backup.ts';
 
@@ -65,6 +66,7 @@ const taskFields = {
   priority: z.number().int().min(-10).max(10).optional(),
   planBucket: bucket.optional(),
   plannedDate: date.nullable().optional(),
+  startDate: date.nullable().optional(),
   dueDate: date.nullable().optional(),
   estimateMinutes: z.number().int().min(0).max(100_000).nullable().optional(),
   hulyUrl: z.string().url().max(1000).nullable().optional(),
@@ -220,6 +222,16 @@ export function createApp(ctx: Ctx, opts: AppOptions = {}) {
   app.post('/api/timer/stop', (c) => c.json(T.stopTimer(ctx)));
   app.post('/api/timer/idle', async (c) =>
     c.json(T.resolveIdle(ctx, await body(c, z.object({ idleFrom: z.number().int(), action: z.enum(['keep', 'remove', 'remove_stop']) })))),
+  );
+  app.get('/api/timeline', (c) =>
+    c.json(
+      G.timeline(ctx, {
+        from: date.parse(c.req.query('from')),
+        to: date.parse(c.req.query('to')),
+        companyId: c.req.query('companyId') || undefined,
+        projectId: c.req.query('projectId') || undefined,
+      }),
+    ),
   );
   app.get('/api/calendar', (c) => c.json(K.calendar(ctx, { from: date.parse(c.req.query('from')), to: date.parse(c.req.query('to')) })));
   app.post('/api/timer/discard', (c) => c.json(T.discardTimer(ctx)));

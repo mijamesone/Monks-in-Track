@@ -6,7 +6,7 @@ Every feature the app has today, where it currently lives on screen, and whether
 
 **Test column.** `e2e: m4` means a step in `e2e/suites/m4-workday.mjs` uses this feature through the real interface. `server` means it is covered by the API tests only (`pnpm test`). `none` means no automated check yet: verify it by hand after a redesign.
 
-Last updated: version 0.6.0 (Phase 2 parts A and B; changes from real use are listed in the 0.2.0 to 0.4.1 sections below).
+Last updated: version 0.7.0 (Phase 2 complete; changes from real use are listed in the 0.2.0 to 0.4.1 sections below).
 
 ## App frame
 
@@ -260,6 +260,14 @@ Last updated: version 0.6.0 (Phase 2 parts A and B; changes from real use are li
 | Celebrations: a short burst of brand-coloured confetti when you finish a task, a bigger one when you end the day on target; never with "reduce motion" | Anywhere | none (visual) |
 | Idle detection (Windows app): if the computer was idle longer than "Away counts after" while a timer ran, you are asked on your return: remove the time and keep working, remove it and stop, or keep it | Dialog "You were away" | server: v060; e2e: v060 (simulated idle) |
 
+## Added in 0.7.0 (Phase 2, part C: Gantt)
+
+| Feature | Where it is now | Test |
+|---|---|---|
+| Task start date (with due date it makes the task's bar); set in the task panel or by dragging | Task panel; Gantt | server: v070; e2e: v070 |
+| Gantt timeline: companies, projects and their tasks and subtasks; bars from start to due (project: start to deadline, or the span of its tasks); the days you tracked time filled in, darker for longer days; a dashed bar when a task has no dates yet but a schedule or tracked days; a coral tail for an open task past its due date; deadline flags; today line; weekends shaded; Days / Weeks / Months zoom; earlier, later, Today | Plan › Gantt; Project › Timeline | server: v070; e2e: v070 |
+| Drag a bar to move it, drag its ends to change the start or due date (project: start date and deadline); click a bar to open the task panel; with "Show tasks without dates", click a day on an undated row to schedule it there | Gantt | e2e: v070 |
+
 ## Windows app (apps/desktop)
 
 | Feature | Where it is now | Test |
@@ -273,4 +281,4 @@ Last updated: version 0.6.0 (Phase 2 parts A and B; changes from real use are li
 
 ## Not built yet (so not in this list)
 
-Gantt timeline with task start dates and tracked time (Phase 2); Discord sending, Huly live lookup, Google Calendar, voice notes (Phase 3). Final phase: hosting MonksTracker on a server (open it from your phone or another PC), with a proper login.
+Discord sending, Huly live lookup, Google Calendar, voice notes (Phase 3). Final phase: hosting MonksTracker on a server (open it from your phone or another PC), with a proper login.

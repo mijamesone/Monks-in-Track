@@ -195,6 +195,10 @@ function PanelBody({ target, onClose, onOpen }: { target: Target; onClose: () =>
           <dd className="m-0">
             <EstimateButton minutes={task.estimateMinutes} label="Task estimate" emptyText="Empty" onSave={(m) => patch.mutate({ estimateMinutes: m })} />
           </dd>
+          <dt className="text-text-3">Start date</dt>
+          <dd className="m-0">
+            <DateField label="Start date" value={task.startDate ?? null} onSave={(v) => patch.mutate({ startDate: v })} />
+          </dd>
           <dt className="text-text-3">Due date</dt>
           <dd className="m-0">
             <DateField label="Due date" value={task.dueDate ?? null} onSave={(v) => patch.mutate({ dueDate: v })} />

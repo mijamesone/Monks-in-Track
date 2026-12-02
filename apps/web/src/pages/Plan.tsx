@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight, ExternalLink, MoreHorizontal, Play, Plus, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { openTaskPanel } from '../components/TaskPanel.tsx';
+import { Gantt } from '../components/Gantt.tsx';
 import { Button, EmptyState, StatusChip, StatusRing, Tag, dueTone, projectColor, statusVar } from '../components/ui.tsx';
 import { useStartTimer } from '../lib/actions.ts';
 import { patch, post } from '../lib/api.ts';
@@ -19,9 +20,11 @@ const COLUMNS: Column[] = [
 /** The list reads top-down: what you do now first. */
 const LIST_ORDER: Bucket[] = ['today', 'this_week', 'backlog'];
 const VIEW_KEY = 'mt.plan.view';
-const readView = (): 'list' | 'board' => {
+type View = 'list' | 'board' | 'gantt';
+const readView = (): View => {
   try {
-    return localStorage.getItem(VIEW_KEY) === 'board' ? 'board' : 'list';
+    const v = localStorage.getItem(VIEW_KEY);
+    return v === 'board' || v === 'gantt' ? v : 'list';
   } catch {
     return 'list';
   }
@@ -196,7 +199,7 @@ export function Plan() {
     return { count: open.length, est };
   };
 
-  const tab = (v: 'list' | 'board', label: string, color: string) => (
+  const tab = (v: View, label: string, color: string) => (
     <button
       type="button"
       role="tab"
@@ -221,6 +224,7 @@ export function Plan() {
           <div role="tablist" aria-label="View" className="flex">
             {tab('list', 'List', 'var(--mt-accent)')}
             {tab('board', 'Board', '#3898ec')}
+            {tab('gantt', 'Gantt', 'var(--mt-coral)')}
           </div>
           <span className="flex-1" />
           <span
@@ -259,6 +263,8 @@ export function Plan() {
             <div key={c.id} className="h-72 animate-pulse rounded-card bg-sunken" aria-label="Loading" />
           ))}
         </div>
+      ) : view === 'gantt' ? (
+        <Gantt />
       ) : view === 'board' ? (
         <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-3">
           {COLUMNS.map((c) => {

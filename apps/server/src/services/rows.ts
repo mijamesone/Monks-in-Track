@@ -63,6 +63,7 @@ export const mapTask = (r: Row) => ({
   priority: Number(r.priority),
   planBucket: String(r.plan_bucket) as 'backlog' | 'this_week' | 'today',
   plannedDate: s(r.planned_date),
+  startDate: s(r.start_date),
   dueDate: s(r.due_date),
   estimateMinutes: n(r.estimate_minutes),
   hulyUrl: s(r.huly_url),

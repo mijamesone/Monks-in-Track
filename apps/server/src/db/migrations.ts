@@ -294,4 +294,8 @@ export const MIGRATIONS: readonly string[] = [
   CREATE INDEX notes_project ON notes(project_id, created_at);
   CREATE INDEX notes_task ON notes(task_id, created_at);
   `,
+  // 5 · version 0.7.0: a start date on tasks, for the Gantt timeline.
+  `
+  ALTER TABLE tasks ADD COLUMN start_date TEXT;
+  `,
 ];

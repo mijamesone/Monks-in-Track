@@ -335,6 +335,7 @@ export interface TaskInput {
   planBucket?: 'backlog' | 'this_week' | 'today';
   plannedDate?: string | null;
   dueDate?: string | null;
+  startDate?: string | null;
   estimateMinutes?: number | null;
   hulyUrl?: string | null;
   hulyKey?: string | null;
@@ -387,6 +388,7 @@ export function createTask(ctx: Ctx, input: TaskInput): Task {
       now,
       now,
     );
+  if (input.startDate) ctx.db.prepare(`UPDATE tasks SET start_date = ? WHERE id = ?`).run(input.startDate, id);
   // Planning a new task is not working on it; adding a subtask is working on its parent.
   if (input.parentId) touchTask(ctx, input.parentId);
   logActivity(ctx, { entity: 'task', entityId: id, action: 'created', projectId: input.projectId, taskId: id, after: { name: parsed.title, parentId: input.parentId ?? null } });
@@ -408,7 +410,7 @@ export function touchTask(ctx: Ctx, id: string): void {
 }
 
 /** Patch keys that only move a task around the plan; they do not count as working on it. */
-const PLACEMENT_ONLY = new Set(['planBucket', 'sortOrder', 'plannedDate']);
+const PLACEMENT_ONLY = new Set(['planBucket', 'sortOrder', 'plannedDate', 'startDate']);
 
 export type TaskPatch = Partial<Omit<TaskInput, 'projectId' | 'parentId'>> & { sortOrder?: number; archived?: boolean };
 
@@ -419,6 +421,7 @@ const TASK_FIELDS: Record<string, string> = {
   priority: 'priority',
   planBucket: 'plan_bucket',
   plannedDate: 'planned_date',
+  startDate: 'start_date',
   dueDate: 'due_date',
   estimateMinutes: 'estimate_minutes',
   hulyUrl: 'huly_url',
