@@ -15,7 +15,8 @@ import { BlockerPicker } from './BlockerPicker.tsx';
 import { DraftNotice } from './DraftNotice.tsx';
 import { clearDrafts, hasDrafts, useDraftState } from '../lib/drafts.ts';
 import { ReportComposer } from './ReportComposer.tsx';
-import { Button, Chip, CompanyDot, StatusChip, companyColor } from './ui.tsx';
+import { Button, Chip, CompanyDot, ProjectTile, StatusChip, companyColor, projectColor } from './ui.tsx';
+import { usePlanProject, useTasklessProjects } from './ProjectCards.tsx';
 
 interface Flows {
   openStart: () => void;
@@ -234,13 +235,21 @@ function StartWorkdayWizard({ onClose }: { onClose: () => void }) {
       .catch((e: Error) => setError(e.message));
   }, [workday.isLoading, workday.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Snapshot the unfinished Today tasks once, all ticked.
+  // Snapshot the unfinished Today tasks, all ticked. Coming back to a saved draft, tasks added to Today
+  // since then join the list (ticked), so a draft from earlier in the day never hides them.
   useEffect(() => {
-    if (carry !== null || !today.data || !meta.statuses.size) return;
+    if (!today.data || !meta.statuses.size) return;
     const open = today.data.filter(meta.isOpen);
-    setCarry(open);
-    setTicked(new Set(open.map((t) => t.id)));
-    if (running?.workday.morningBlocker) setBlocker(running.workday.morningBlocker);
+    if (carry === null) {
+      setCarry(open);
+      setTicked(new Set(open.map((t) => t.id)));
+      if (running?.workday.morningBlocker) setBlocker(running.workday.morningBlocker);
+      return;
+    }
+    const added = open.filter((t) => !carry.some((c) => c.id === t.id) && !focus.includes(t.id));
+    if (!added.length) return;
+    setCarry([...carry, ...added]);
+    setTicked(new Set([...tickedList, ...added.map((t) => t.id)]));
   }, [today.data, meta.statuses.size, carry === null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const board = usePlanBoard();
@@ -386,14 +395,16 @@ function StartWorkdayWizard({ onClose }: { onClose: () => void }) {
             </Reorder.Group>
           )}
 
+          <SuggestionList title="From Today" tasks={today.data ?? []} focus={focus} plannedIds={plannedIds} counts={board.data?.subtaskCounts ?? {}} parents={board.data?.parents ?? {}} onAdd={addToFocus} empty="Everything in Today is already in your focus." />
           <SuggestionList title="From This Week" tasks={week.data ?? []} focus={focus} plannedIds={plannedIds} counts={board.data?.subtaskCounts ?? {}} parents={board.data?.parents ?? {}} onAdd={addToFocus} empty="Nothing else planned for this week." />
           {showBacklog ? (
-            <SuggestionList title="From Backlog" tasks={backlog.data ?? []} focus={focus} plannedIds={plannedIds} counts={board.data?.subtaskCounts ?? {}} parents={board.data?.parents ?? {}} onAdd={addToFocus} empty="The backlog is empty." />
+            <SuggestionList title="From To Do" tasks={backlog.data ?? []} focus={focus} plannedIds={plannedIds} counts={board.data?.subtaskCounts ?? {}} parents={board.data?.parents ?? {}} onAdd={addToFocus} empty="Nothing in To Do." />
           ) : (
             <button type="button" className="self-start text-sm font-semibold text-accent-ink underline-offset-2 hover:underline" onClick={() => setShowBacklog(true)}>
-              Show backlog tasks too
+              Show To Do tasks too
             </button>
           )}
+          <ProjectSuggestions onAdd={addToFocus} />
           <div className="flex justify-between gap-2">
             <Button onClick={() => setStep(0)}>Back</Button>
             <Button variant="primary" onClick={() => setStep(2)}>
@@ -959,6 +970,43 @@ function ReviewList({ title, tasks, empty, tracked }: { title: string; tasks: Ta
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+/** Projects with no open tasks yet: adding one makes its first task (named like the project) for today. */
+function ProjectSuggestions({ onAdd }: { onAdd: (tasks: Task[]) => void }) {
+  const projects = useTasklessProjects();
+  const plan = usePlanProject();
+  const [busy, setBusy] = useState<string | null>(null);
+  if (!projects.length) return null;
+  return (
+    <section aria-label="Projects without tasks" className="flex flex-col gap-1">
+      <span className="text-[13px] font-semibold text-text-2">Projects without tasks</span>
+      <ul className="m-0 flex list-none flex-col divide-y divide-divider p-0">
+        {projects.map((p) => (
+          <li key={p.id} className="flex items-center gap-2.5 py-2 text-sm">
+            <ProjectTile name={p.name} color={projectColor(p.id)} size={20} />
+            <span className="min-w-0 flex-1 truncate">{p.name}</span>
+            <span className="text-xs text-text-3">adds a task named like the project</span>
+            <Button
+              size="sm"
+              aria-label={`Add ${p.name} to focus`}
+              disabled={busy === p.id}
+              onClick={async () => {
+                setBusy(p.id);
+                try {
+                  onAdd([await plan(p, 'today')]);
+                } finally {
+                  setBusy(null);
+                }
+              }}
+            >
+              <Plus size={14} aria-hidden="true" /> Add
+            </Button>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

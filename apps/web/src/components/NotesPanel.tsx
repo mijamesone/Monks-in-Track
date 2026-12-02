@@ -172,7 +172,7 @@ function NoteItem({ note, showOwner }: { note: Note; showOwner: boolean }) {
           <select aria-label="Plan the task for" value={bucket} onChange={(e) => setBucket(e.target.value as Bucket)} className="min-h-8 rounded-field border border-line bg-surface px-2 text-[13px] text-text">
             <option value="today">Today</option>
             <option value="this_week">This week</option>
-            <option value="backlog">Backlog</option>
+            <option value="backlog">To Do</option>
           </select>
           <Button
             size="sm"

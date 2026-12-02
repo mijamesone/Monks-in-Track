@@ -119,7 +119,7 @@ export function QuickAdd() {
             <select aria-label="Plan for" value={bucket} onChange={(e) => setBucket(e.target.value as Bucket)} className={chipSelect}>
               <option value="today">Today</option>
               <option value="this_week">This week</option>
-              <option value="backlog">Backlog</option>
+              <option value="backlog">To Do</option>
             </select>
           </PropChip>
         </div>

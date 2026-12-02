@@ -52,8 +52,8 @@ export default async function ({ page, api, base, step, shot }) {
     await dlg.getByRole('button', { name: 'Next' }).click();
     const week = dlg.getByRole('region', { name: 'From This Week' });
     await week.getByText('Image concept', { exact: true }).waitFor({ timeout: 5000 });
-    await dlg.getByRole('button', { name: 'Show backlog tasks too' }).click();
-    const backlog = dlg.getByRole('region', { name: 'From Backlog' });
+    await dlg.getByRole('button', { name: 'Show To Do tasks too' }).click();
+    const backlog = dlg.getByRole('region', { name: 'From To Do' });
     if (await backlog.getByText('Moodboard', { exact: true }).count()) throw new Error('subtask listed on its own in the backlog');
     await week.getByRole('button', { name: 'Show subtasks of Image concept' }).click();
     await week.getByRole('group', { name: 'Subtasks of Image concept' }).getByRole('button', { name: 'Add Moodboard to focus' }).click();

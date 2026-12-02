@@ -217,7 +217,7 @@ function PanelBody({ target, onClose, onOpen }: { target: Target; onClose: () =>
             >
               <option value="today">Today</option>
               <option value="this_week">This week</option>
-              <option value="backlog">Backlog</option>
+              <option value="backlog">To Do</option>
             </select>
           </dd>
         </dl>

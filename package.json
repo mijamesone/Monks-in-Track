@@ -1,7 +1,7 @@
 {
   "name": "monkstracker",
   "private": true,
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Personal, local-first work command centre: projects, tasks, time tracking, workdays and office reports.",
   "type": "module",
   "packageManager": "pnpm@10.28.0",

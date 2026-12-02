@@ -6,7 +6,7 @@ Every feature the app has today, where it currently lives on screen, and whether
 
 **Test column.** `e2e: m4` means a step in `e2e/suites/m4-workday.mjs` uses this feature through the real interface. `server` means it is covered by the API tests only (`pnpm test`). `none` means no automated check yet: verify it by hand after a redesign.
 
-Last updated: version 0.8.0 (Phase 2 complete, Phase 3 Google Calendar; changes from real use are listed in the 0.2.0 to 0.4.1 sections below).
+Last updated: version 0.8.1 (Phase 2 complete, Phase 3 Google Calendar; changes from real use are listed in the 0.2.0 to 0.4.1 sections below).
 
 ## App frame
 
@@ -278,6 +278,14 @@ Last updated: version 0.8.0 (Phase 2 complete, Phase 3 Google Calendar; changes 
 | Reminder before each meeting (0–15 minutes, default 5): chime, Windows notification, card with Join & track | Anywhere | none (needs a real calendar) |
 | Meetings on the Calendar, Join on the selected day | Calendar | none (needs a real calendar) |
 | A meeting timer shows the meeting's title; its time counts on the meeting (and its project, if set) | Timer | server: v080 |
+
+## Changed in 0.8.1 (your comments)
+
+| Change | Where it is now | Test |
+|---|---|---|
+| Start Workday › Today's focus has a **From Today** list, so tasks already planned for today can always be picked; a draft from earlier in the day takes in tasks added to Today since | Start Workday | e2e: v081 |
+| A project with no open tasks (for example a new one) shows as a card in Plan's To Do group and under "Projects without tasks" in Start Workday; Today, This Week or Add makes its first task, named like the project | Plan; Start Workday | e2e: v081 |
+| **Backlog is now called To Do** (Plan, Start Workday "From To Do", Quick add, task panel, notes) | Everywhere | e2e: m5-plan, v020 |
 
 ## Windows app (apps/desktop)
 

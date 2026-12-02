@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight, ExternalLink, Mor
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { openTaskPanel } from '../components/TaskPanel.tsx';
 import { Gantt } from '../components/Gantt.tsx';
+import { PlanProjectCard, useTasklessProjects } from '../components/ProjectCards.tsx';
 import { Button, EmptyState, StatusChip, StatusRing, Tag, dueTone, projectColor, statusVar } from '../components/ui.tsx';
 import { useStartTimer } from '../lib/actions.ts';
 import { patch, post } from '../lib/api.ts';
@@ -13,9 +14,9 @@ import type { Bucket, Task } from '../lib/types.ts';
 
 type Column = { id: Bucket; title: string; empty: string; color: string; col: string };
 const COLUMNS: Column[] = [
-  { id: 'backlog', title: 'Backlog', empty: 'Nothing in the backlog.', color: 'var(--mt-group-backlog)', col: 'var(--mt-col-todo)' },
+  { id: 'backlog', title: 'To Do', empty: 'Nothing to do yet.', color: 'var(--mt-group-backlog)', col: 'var(--mt-col-todo)' },
   { id: 'this_week', title: 'This Week', empty: 'Nothing planned for this week yet.', color: 'var(--mt-group-week)', col: 'var(--mt-col-review)' },
-  { id: 'today', title: 'Today', empty: 'Nothing planned for today; drag from This Week or Backlog.', color: 'var(--mt-group-today)', col: 'var(--mt-col-progress)' },
+  { id: 'today', title: 'Today', empty: 'Nothing planned for today; drag from This Week or To Do.', color: 'var(--mt-group-today)', col: 'var(--mt-col-progress)' },
 ];
 /** The list reads top-down: what you do now first. */
 const LIST_ORDER: Bucket[] = ['today', 'this_week', 'backlog'];
@@ -30,7 +31,7 @@ const readView = (): View => {
   }
 };
 
-/** Plan (spec screen 2): Backlog, This Week and Today across projects. The top of Today is your first focus. */
+/** Plan (spec screen 2): To Do, This Week and Today across projects. The top of Today is your first focus. */
 export function Plan() {
   const qc = useQueryClient();
   const { companyId } = useCompany();
@@ -162,7 +163,7 @@ export function Plan() {
     const rest = tasks.filter((x) => !dragging.current.includes(x.id));
     return (
       <>
-        {shown.length === 0 && <li className="px-2 py-5 text-center text-[13px] text-text-3">{q ? 'No tasks match the filter.' : c.empty}</li>}
+        {shown.length === 0 && !(c.id === 'backlog' && taskless.length) && <li className="px-2 py-5 text-center text-[13px] text-text-3">{q ? 'No tasks match the filter.' : c.empty}</li>}
         {shown.map((t) => {
           const realIndex = tasks.findIndex((x) => x.id === t.id);
           return render({
@@ -198,6 +199,9 @@ export function Plan() {
     const est = open.reduce((sum, t) => sum + (t.estimateMinutes ?? 0), 0);
     return { count: open.length, est };
   };
+
+  // New projects (no open tasks yet) show in To Do as cards, so they are never invisible here.
+  const taskless = useTasklessProjects({ company: true, query });
 
   const tab = (v: View, label: string, color: string) => (
     <button
@@ -283,7 +287,10 @@ export function Plan() {
                   </h2>
                   <span className="num text-xs text-text-3">{est ? duration(est * MINUTE) : ''}</span>
                 </div>
-                <ul className="m-0 flex list-none flex-col gap-2 p-0">{items(c, (props) => <PlanCard key={props.task.id} {...props} />)}</ul>
+                <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                  {items(c, (props) => <PlanCard key={props.task.id} {...props} />)}
+                  {c.id === 'backlog' && taskless.map((p) => <PlanProjectCard key={p.id} project={p} board />)}
+                </ul>
                 {addTo(c, 'mt-0.5 inline-flex min-h-8 items-center gap-1.5 self-start rounded-field px-2 text-[13px] font-medium text-text-3 hover:bg-surface hover:text-text')}
               </section>
             );
@@ -325,7 +332,10 @@ export function Plan() {
                       <span className="text-right">Estimate</span>
                       <span />
                     </div>
-                    <ul className="m-0 flex list-none flex-col p-0">{items(c, (props) => <PlanRow key={props.task.id} {...props} />)}</ul>
+                    <ul className="m-0 flex list-none flex-col p-0">
+                      {items(c, (props) => <PlanRow key={props.task.id} {...props} />)}
+                      {c.id === 'backlog' && taskless.map((p) => <PlanProjectCard key={p.id} project={p} />)}
+                    </ul>
                     {addTo(c, 'mt-1 inline-flex min-h-8 items-center gap-1.5 self-start rounded-field px-2 text-[13px] font-medium text-text-3 hover:bg-hover hover:text-text')}
                   </>
                 )}

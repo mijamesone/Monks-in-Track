@@ -1,4 +1,4 @@
-/** M5: the Plan board (Backlog, This Week, Today). */
+/** M5: the Plan board (To Do, This Week, Today). */
 export default async function ({ page, api, base, step, shot }) {
   const board = async () => (await api('/api/plan')).columns;
   const names = (list) => list.map((t) => t.name);
@@ -29,13 +29,13 @@ export default async function ({ page, api, base, step, shot }) {
     if (today[1].name !== 'Blog visuals') throw new Error('order: ' + names(today).join(', '));
   });
 
-  await step('select two tasks and move them together to Backlog', async () => {
+  await step('select two tasks and move them together to To Do', async () => {
     await page.getByRole('checkbox', { name: 'Select Blog visuals' }).check();
     await page.getByRole('checkbox', { name: 'Select Case study visuals' }).check();
     const bar = page.getByRole('toolbar', { name: 'Selected tasks' });
     await bar.getByText('2 selected').waitFor();
-    await bar.getByRole('button', { name: 'Backlog', exact: true }).click();
-    await col('Backlog').getByRole('listitem', { name: 'Case study visuals' }).waitFor({ timeout: 5000 });
+    await bar.getByRole('button', { name: 'To Do', exact: true }).click();
+    await col('To Do').getByRole('listitem', { name: 'Case study visuals' }).waitFor({ timeout: 5000 });
     const b = await board();
     if (!names(b.backlog).includes('Blog visuals') || names(b.today).includes('Case study visuals')) throw new Error('not moved');
   });
@@ -61,7 +61,7 @@ export default async function ({ page, api, base, step, shot }) {
   });
 
   await step('a column’s Add button opens Quick add for that column', async () => {
-    await col('Backlog').getByRole('button', { name: 'Add to Backlog' }).click();
+    await col('To Do').getByRole('button', { name: 'Add to To Do' }).click();
     const dlg = page.getByRole('dialog', { name: 'Quick add' });
     await dlg.waitFor();
     const v = await dlg.getByLabel('Plan for').inputValue();
