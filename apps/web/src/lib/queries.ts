@@ -135,6 +135,7 @@ export interface ProjectDetail extends ProjectSummary {
   description: string | null;
   notes: string | null;
   archivedAt: number | null;
+  createdAt: number;
   totals: { total: number; direct: number; revision: number; meeting: number };
   estimate: { estimate: number | null; actual: number; remaining: number | null; overBudget: number | null };
   taskEstimateMinutes: number;

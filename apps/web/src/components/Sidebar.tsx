@@ -20,7 +20,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { openQuickAdd } from './QuickAdd.tsx';
 import { useCompany } from '../lib/company.tsx';
-import { useCatalog, useDashboard, useMutate, usePlan, useProjects, useToday } from '../lib/queries.ts';
+import { useCatalog, useDashboard, useMutate, usePlanBoard, useProjects } from '../lib/queries.ts';
 import type { ProjectSummary } from '../lib/types.ts';
 import { CompanyDot, ProjectTile, companyColor, projectColor } from './ui.tsx';
 
@@ -82,8 +82,7 @@ export function Sidebar() {
   const companies = (data?.companies ?? []).filter((c) => c.archivedAt === null);
   const selectedIndex = companies.findIndex((c) => c.id === companyId);
   const projects = useProjects();
-  const today = useToday();
-  const week = usePlan('this_week');
+  const board = usePlanBoard(companyId === 'all' ? undefined : companyId);
   const dash = useDashboard(companyId === 'all' ? undefined : companyId);
   const pin = useMutate<{ id: string; pinned: boolean }>('PATCH', (v) => `/api/projects/${v.id}`, (v) => ({ pinned: v.pinned }));
   const [find, setFind] = useState('');
@@ -107,9 +106,12 @@ export function Sidebar() {
   const pinned = all.filter((p) => p.pinnedAt && matches(p)).sort((a, b) => (a.pinnedAt ?? 0) - (b.pinnedAt ?? 0));
   const byActivity = (a: ProjectSummary, b: ProjectSummary) => (b.lastActiveAt ?? 0) - (a.lastActiveAt ?? 0) || a.name.localeCompare(b.name);
 
-  const topLevel = (tasks: { parentId: string | null }[] | undefined) => (tasks ?? []).filter((t) => t.parentId === null).length;
-  const focusCount = topLevel(today.data);
-  const weekCount = topLevel(week.data);
+  // Open tasks only, same as the Plan groups.
+  const statuses = new Map((data?.statuses ?? []).map((s) => [s.id, s]));
+  const openCount = (tasks: { statusId: string }[] | undefined) =>
+    (tasks ?? []).filter((t) => !statuses.get(t.statusId)?.isDone && !statuses.get(t.statusId)?.isRejected).length;
+  const focusCount = openCount(board.data?.columns.today);
+  const weekCount = openCount(board.data?.columns.this_week);
   const revisionsCount = dash.data?.revisionsDue.length ?? 0;
 
   const row = (p: ProjectSummary, tile: boolean) => {
