@@ -7,7 +7,7 @@
  *
  * Data stays where the server always keeps it: %LOCALAPPDATA%\MonksTracker.
  */
-import { app, BrowserWindow, dialog, Menu, nativeImage, Notification, shell, Tray, utilityProcess, type UtilityProcess } from 'electron';
+import { app, BrowserWindow, dialog, Menu, nativeImage, Notification, powerMonitor, shell, Tray, utilityProcess, type UtilityProcess } from 'electron';
 import { accessSync, appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import updater from 'electron-updater';
@@ -149,6 +149,14 @@ function createWindow() {
       spellcheck: true,
     },
   });
+
+  // Idle detection (Phase 2): every 15 s, tell the page how long the computer has had no keyboard or mouse input.
+  // The page decides what counts as "away" (Settings › Workday) and asks what to do with that time.
+  const idleTick = setInterval(() => {
+    if (!win || win.isDestroyed()) return clearInterval(idleTick);
+    const seconds = powerMonitor.getSystemIdleTime();
+    void win.webContents.executeJavaScript(`window.dispatchEvent(new CustomEvent('mt:system-idle', { detail: ${Number(seconds) || 0} }))`).catch(() => {});
+  }, 15_000);
 
   // Huly and other outside links open in your normal browser; the window only ever shows MonksTracker.
   win.webContents.setWindowOpenHandler(({ url }) => {

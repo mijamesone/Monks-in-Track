@@ -7,6 +7,7 @@ import { patch, post } from '../lib/api.ts';
 import { duration, signedMinutes, timeOfDay, MINUTE } from '../lib/format.ts';
 import { keys, useCatalog, useMakeUp, useMutate, usePlan, usePlanBoard, useProjectTasks, useProjects, useTimer, useWorkday, useWorkdayReview } from '../lib/queries.ts';
 import type { MakeUpWhen, Task, WorkdaySummary } from '../lib/types.ts';
+import { celebrate } from './Celebration.tsx';
 import { Dialog } from './Dialog.tsx';
 import { EstimateInput } from './EstimatePicker.tsx';
 import { Field, Select, TextInput, TimeInput, minutesText, parseClock, parseMinutes } from './fields.tsx';
@@ -644,7 +645,9 @@ function EndWorkday({ summary, onClose, onStartOver }: { summary: WorkdaySummary
     try {
       const runningBody =
         !running ? undefined : choice === 'keep' ? { action: 'keep' } : choice === 'stop_at' && stopAtTs !== null ? { action: 'stop_at', at: stopAtTs } : { action: 'stop_now' };
-      await post('/api/workday/end', { at: Math.min(outAt, Date.now()), running: runningBody, blocker: blocker?.trim() || null, makeUp });
+      const ended = await post<{ balanceTodayMinutes?: number }>('/api/workday/end', { at: Math.min(outAt, Date.now()), running: runningBody, blocker: blocker?.trim() || null, makeUp });
+      // A full day (or more) gets the big celebration.
+      if ((ended?.balanceTodayMinutes ?? -1) >= 0) celebrate('day');
       clearDrafts(draft);
       void qc.invalidateQueries({ queryKey: keys.workday });
       void qc.invalidateQueries({ queryKey: keys.timer });

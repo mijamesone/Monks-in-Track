@@ -186,6 +186,42 @@ export function stopTimer(ctx: Ctx, at?: number): Entry {
   })();
 }
 
+/**
+ * The computer was idle while a timer ran (Phase 2). `keep` leaves it; `remove` ends the entry when you
+ * went idle and starts the same work again now; `remove_stop` ends it when you went idle.
+ */
+export function resolveIdle(ctx: Ctx, input: { idleFrom: number; action: 'keep' | 'remove' | 'remove_stop' }) {
+  const running = runningTimer(ctx);
+  if (!running) throw new RuleError('nothing_running', 'No timer is running.');
+  if (input.action === 'keep') return { kept: running.id };
+  const now = ctx.now();
+  if (input.idleFrom >= now) throw new RuleError('idle_in_future', 'The idle time must be in the past.');
+  return ctx.db.transaction(() => {
+    if (input.idleFrom <= running.startedAt) {
+      // Idle for the whole entry: drop it.
+      ctx.db.prepare(`DELETE FROM time_entries WHERE id = ?`).run(running.id);
+    } else closeEntry(ctx, running.id, input.idleFrom);
+    let restarted: Entry | null = null;
+    if (input.action === 'remove') {
+      restarted = insertEntry(
+        ctx,
+        {
+          projectId: running.projectId,
+          taskId: running.taskId,
+          kind: running.kind,
+          revisionRoundId: running.revisionRoundId ?? null,
+          workdayId: running.workdayId,
+          startedAt: now,
+          endedAt: null,
+        },
+        'timer',
+      );
+    }
+    interacted(ctx, now);
+    return { stoppedAt: Math.max(input.idleFrom, running.startedAt), restarted };
+  })();
+}
+
 /** Deletes the running entry ("reset a temporary timer before saving"). */
 export function discardTimer(ctx: Ctx): { discarded: string } {
   const running = runningTimer(ctx);

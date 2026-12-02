@@ -62,7 +62,7 @@ export const DEFAULT_SETTINGS = {
   heartbeatGapMinutes: 5,
   shortBreakEveryMinutes: 90,
   inTaskChimeMinutes: 0,
-  pomodoro: { focus: 25, shortBreak: 5, longBreak: 15 },
+  pomodoro: { focus: 25, shortBreak: 5, longBreak: 15, longEvery: 4 },
   /** style: 'discord' = bold headings, quoted projects, `status emoji`; 'plain' = the original plain text. */
   report: { includeFocusLine: true, mergeGroups: true, revisionsSection: false, style: 'discord' as 'discord' | 'plain' },
   backup: { folder: null as string | null, keepDays: 30, time: '12:00' },
@@ -89,6 +89,12 @@ export const DEFAULT_SETTINGS = {
   breakLengths: [10, 15, 30, 60] as number[],
   /** Direction A, Clean Studio. 'auto' = light by day, dark from `darkFrom` (times are placeholders until decided). */
   theme: { mode: 'auto' as 'auto' | 'light' | 'dark', lightFrom: '06:00', darkFrom: '18:00' },
+  /** Reminder chimes and alarms. */
+  sounds: true as boolean,
+  /** A short burst of colour when you finish a task or end the day on target. */
+  celebrations: true as boolean,
+  /** Ask what to do with the time when the computer was idle while a timer ran (minutes in idleMinutes). */
+  idleDetection: true as boolean,
 } as const;
 
 export type Settings = typeof DEFAULT_SETTINGS;

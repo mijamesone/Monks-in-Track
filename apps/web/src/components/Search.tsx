@@ -21,6 +21,7 @@ import {
   SquareCheck,
   SquarePen,
   BarChart3,
+  Target,
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -29,6 +30,7 @@ import { useAction, useCatalog, useNotes, usePlanBoard, useProjects, useTimer, u
 import { openQuickAdd } from './QuickAdd.tsx';
 import { openNewProject } from './Sidebar.tsx';
 import { openTaskPanel } from './TaskPanel.tsx';
+import { openFocus } from './FocusMode.tsx';
 import { projectColor } from './ui.tsx';
 import { useWorkdayFlows } from './WorkdayFlows.tsx';
 
@@ -156,6 +158,7 @@ export function CommandPalette() {
       if (!t?.break) out.push({ id: 'break', group: 'Actions', label: 'Take a break', hint: 'lunch or short break', icon: Coffee, keywords: 'lunch', run: () => window.dispatchEvent(new Event('mt:break')) });
       out.push({ id: 'end-day', group: 'Actions', label: 'End Workday', icon: LogOut, keywords: 'check out evening', run: flows.openEnd });
     }
+    if (t?.running || t?.lastStopped) out.push({ id: 'focus', group: 'Actions', label: 'Focus mode', hint: 'Pomodoro', icon: Target, keywords: 'pomodoro concentrate', run: openFocus });
     out.push({ id: 'quick-add', group: 'Actions', label: 'Add a task', hint: 'Q', icon: SquarePen, keywords: 'new create quick', run: openQuickAdd });
     out.push({ id: 'new-project', group: 'Actions', label: 'New project', icon: FolderPlus, keywords: 'create', run: () => void navigate({ to: '/projects' }).then(openNewProject) });
     out.push({ id: 'new-note', group: 'Actions', label: 'Write a note', icon: NotebookPen, keywords: 'new create', run: () => void navigate({ to: '/notes' }) });

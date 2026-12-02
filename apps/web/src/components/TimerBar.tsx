@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
-import { Check, ChevronDown, Clock, Coffee, ExternalLink, Pause, Play, RotateCcw, Undo2, Utensils } from 'lucide-react';
+import { Check, ChevronDown, Clock, Coffee, ExternalLink, Pause, Play, RotateCcw, Target, Undo2, Utensils } from 'lucide-react';
+import { openFocus } from './FocusMode.tsx';
 import { useRouterState } from '@tanstack/react-router';
 import { SearchBox } from './Search.tsx';
 import { BackMessageDialog, BreakDialog, startMessageCopied } from './Breaks.tsx';
@@ -169,6 +170,9 @@ export function TimerBar() {
                 )}
                 <button type="button" className={`${iconBtn} ${running.kind === 'revision' ? 'bg-[var(--mt-accent-line)]' : ''}`} onClick={() => setRevision(true)} aria-label="Revision mode" title={running.kind === 'revision' && ctx.revision ? `Revision round ${ctx.revision.number}` : 'Revision mode'}>
                   <RotateCcw size={13} aria-hidden="true" /> {running.kind === 'revision' ? 'Revision on' : ''}
+                </button>
+                <button type="button" className={iconBtn} onClick={openFocus} aria-label="Focus mode" title="Focus mode (Pomodoro)">
+                  <Target size={13} aria-hidden="true" />
                 </button>
                 <button type="button" className={iconBtn} onClick={() => setEditing(true)} aria-label="Edit start time" title={`Started at ${timeOfDay(running.startedAt)}`}>
                   <Clock size={13} aria-hidden="true" />

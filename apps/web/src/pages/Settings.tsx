@@ -4,10 +4,12 @@ import { Button, Card, CompanyDot, EmptyState, Label, StatusChip, companyColor }
 import { useCatalog, useMutate, useProjects } from '../lib/queries.ts';
 import { Backups, ResetData, Security } from '../components/SettingsSystem.tsx';
 import { SettingsMessages } from '../components/SettingsMessages.tsx';
+import { SettingsWorkday } from '../components/SettingsWorkday.tsx';
 import type { Company, Status } from '../lib/types.ts';
 
-type Section = 'companies' | 'statuses' | 'messages' | 'groups' | 'huly' | 'theme' | 'backups' | 'security';
+type Section = 'workday' | 'companies' | 'statuses' | 'messages' | 'groups' | 'huly' | 'theme' | 'backups' | 'security';
 const SECTIONS: { id: Section; label: string; title: string; about: string }[] = [
+  { id: 'workday', label: 'Workday, leave and sounds', title: 'Workday', about: 'Your hours, lunch and breaks, time away from the computer, Pomodoro lengths, sounds and leave.' },
   { id: 'companies', label: 'Companies', title: 'Companies', about: 'The companies you work for. Each gets a colour, a short name and its own projects.' },
   { id: 'statuses', label: 'Statuses and report wording', title: 'Statuses', about: 'Task and project statuses, and the words and emoji they use in your Discord messages.' },
   { id: 'messages', label: 'Messages (style, breaks, blockers)', title: 'Messages', about: 'How your morning, evening and break messages are written.' },
@@ -19,7 +21,7 @@ const SECTIONS: { id: Section; label: string; title: string; about: string }[] =
 ];
 
 export function Settings() {
-  const [section, setSection] = useState<Section>('companies');
+  const [section, setSection] = useState<Section>('workday');
   return (
     <div className="mx-auto flex max-w-[1100px] flex-col gap-5">
       <h1 className="m-0 text-[22px] font-semibold tracking-[-0.01em]">Settings</h1>
@@ -36,7 +38,6 @@ export function Settings() {
               {s.label}
             </button>
           ))}
-          <p className="mt-3 hidden px-3 text-xs text-text-3 md:block">Workday hours, lunch times, leave and sounds are not editable here yet.</p>
         </nav>
         <div className="flex min-w-0 flex-1 flex-col gap-4">
           {(() => {
@@ -48,6 +49,7 @@ export function Settings() {
               </div>
             );
           })()}
+          {section === 'workday' && <SettingsWorkday />}
           {section === 'companies' && <Companies />}
           {section === 'statuses' && <Statuses />}
           {section === 'messages' && <SettingsMessages />}

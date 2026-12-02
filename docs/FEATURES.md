@@ -6,7 +6,7 @@ Every feature the app has today, where it currently lives on screen, and whether
 
 **Test column.** `e2e: m4` means a step in `e2e/suites/m4-workday.mjs` uses this feature through the real interface. `server` means it is covered by the API tests only (`pnpm test`). `none` means no automated check yet: verify it by hand after a redesign.
 
-Last updated: version 0.5.0 (Phase 2 part A; changes from real use are listed in the 0.2.0 to 0.4.1 sections below).
+Last updated: version 0.6.0 (Phase 2 parts A and B; changes from real use are listed in the 0.2.0 to 0.4.1 sections below).
 
 ## App frame
 
@@ -247,6 +247,19 @@ Last updated: version 0.5.0 (Phase 2 part A; changes from real use are listed in
 | Activity log: created tasks, field changes (status, estimate, dates, name…), completed, archived, moved, revision rounds, notes, added / edited / deleted time; grouped by day | Project › Activity tab; task panel › Activity | server: v050; e2e: v050 |
 | Notes: on their own or on a project or task; edit, delete, search; "Make task" turns one into a task (a subtask when the note was on a task), with an estimate from "1h" at the end | Notes screen; Project › Notes tab; task panel › Notes | server: v050; e2e: v050 |
 
+## Added in 0.6.0 (Phase 2, part B)
+
+| Feature | Where it is now | Test |
+|---|---|---|
+| Workday settings: office hours, working days, full and half day length, lunch length and reminder times, short break length, forgotten-timer and auto-lock times | Settings › Workday, leave and sounds | server: v060; e2e: v060 |
+| Leave: days per year for each type, add a day, a range or a half day with a note, remove; used and left this year | Settings › Workday › Leave | e2e: v060 |
+| Sounds on/off with a Test button; celebrations on/off; Windows notifications status | Settings › Workday | e2e: v060 (sounds) |
+| Calendar: month view of task due dates (solid) and scheduled dates (dashed), project deadlines and start dates, leave, and the hours you tracked each day (amber when short); click a task to open its panel, a day to see its list | Calendar | server: v060; e2e: v060 |
+| Focus mode: the running task full screen with a big clock, estimate bar, Pause / Resume and Done | Timer chip (target icon), Home timer card, Ctrl K › Focus mode | e2e: v060 |
+| Pomodoro: focus rounds and short / long breaks (lengths in Settings); a chime and notification when a phase ends; Start break pauses the work timer as a break, Back to focus resumes it; a small card shows the countdown outside focus mode | Focus mode; bottom right | e2e: v060 |
+| Celebrations: a short burst of brand-coloured confetti when you finish a task, a bigger one when you end the day on target; never with "reduce motion" | Anywhere | none (visual) |
+| Idle detection (Windows app): if the computer was idle longer than "Away counts after" while a timer ran, you are asked on your return: remove the time and keep working, remove it and stop, or keep it | Dialog "You were away" | server: v060; e2e: v060 (simulated idle) |
+
 ## Windows app (apps/desktop)
 
 | Feature | Where it is now | Test |
@@ -260,4 +273,4 @@ Last updated: version 0.5.0 (Phase 2 part A; changes from real use are listed in
 
 ## Not built yet (so not in this list)
 
-Calendar, focus mode, Pomodoro, celebrations, idle detection, Workday settings, Gantt timeline with task start dates and tracked time (Phase 2); Discord sending, Huly live lookup, Google Calendar, voice notes (Phase 3). Final phase: hosting MonksTracker on a server (open it from your phone or another PC), with a proper login.
+Gantt timeline with task start dates and tracked time (Phase 2); Discord sending, Huly live lookup, Google Calendar, voice notes (Phase 3). Final phase: hosting MonksTracker on a server (open it from your phone or another PC), with a proper login.

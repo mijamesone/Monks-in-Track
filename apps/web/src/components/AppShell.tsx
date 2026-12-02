@@ -7,18 +7,22 @@ import { Rail, Sidebar } from './Sidebar.tsx';
 import { LunchFlow } from './LunchFlow.tsx';
 import { QuickAdd } from './QuickAdd.tsx';
 import { useEffect } from 'react';
-import { unlockAudioOnFirstInteraction } from '../lib/sound.ts';
+import { setSoundsEnabled, unlockAudioOnFirstInteraction } from '../lib/sound.ts';
 import { TimerBar } from './TimerBar.tsx';
 import { WorkdayFlowsProvider } from './WorkdayFlows.tsx';
 import { Toaster } from './Toaster.tsx';
 import { LockScreen } from './LockScreen.tsx';
 import { TaskPanel } from './TaskPanel.tsx';
+import { Celebration } from './Celebration.tsx';
+import { FocusMode } from './FocusMode.tsx';
+import { IdleWatcher } from './IdleWatcher.tsx';
 import { CommandPalette } from './Search.tsx';
 
 export function AppShell() {
   const catalog = useCatalog();
   // Every time on screen follows the clock setting; set it before anything below renders.
   setClockStyle(catalog.data?.settings.clock);
+  setSoundsEnabled(catalog.data?.settings.sounds);
   const timer = useTimer();
   useTimeOfDayTheme(catalog.data?.settings.theme);
   useHeartbeat();
@@ -54,6 +58,9 @@ export function AppShell() {
       <QuickAdd />
       <TaskPanel />
       <CommandPalette />
+      <FocusMode />
+      <IdleWatcher />
+      <Celebration enabled={catalog.data?.settings.celebrations !== false} />
       <LunchFlow />
       <Toaster />
       <LockScreen />

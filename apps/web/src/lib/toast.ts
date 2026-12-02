@@ -1,5 +1,6 @@
 /** Short messages at the edge of the screen: toast('Saved'). Shown by <Toaster /> in the app shell. */
 import { patch } from './api.ts';
+import { celebrate } from '../components/Celebration.tsx';
 
 export type ToastTone = 'success' | 'info' | 'error';
 
@@ -19,6 +20,7 @@ export function announce(result: unknown) {
   const note = typeof r?.completionNote === 'string' && r.completionNote ? r.completionNote : null;
   const previous = Array.isArray(r?.previous) ? r.previous : [];
   if (!note && !previous.length) return;
+  if (previous.length) celebrate('task');
   const undo = previous.length
     ? async () => {
         for (const p of previous) await patch(`/api/tasks/${p.id}`, { statusId: p.statusId });

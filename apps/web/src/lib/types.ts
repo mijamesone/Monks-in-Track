@@ -54,6 +54,17 @@ export interface Catalog {
     breakReasons?: string[];
     breakLengths?: number[];
     clock?: '12h' | '24h';
+    officeStart: string;
+    officeEnd: string;
+    halfDayMinutes: number;
+    idleMinutes: number;
+    forgottenTimerMinutes: number;
+    autoLockMinutes: number;
+    pomodoro: { focus: number; shortBreak: number; longBreak: number; longEvery?: number };
+    leaveAllowance: Partial<Record<'sick' | 'annual' | 'alter' | 'earned', number>>;
+    sounds: boolean;
+    celebrations: boolean;
+    idleDetection: boolean;
   } & Record<string, unknown>;
 }
 

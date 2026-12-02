@@ -3,6 +3,7 @@ import { AppShell } from './components/AppShell.tsx';
 import { Dashboard } from './pages/Dashboard.tsx';
 import { Placeholder } from './pages/Placeholder.tsx';
 import { ProjectDetail } from './pages/ProjectDetail.tsx';
+import { Calendar } from './pages/Calendar.tsx';
 import { Notes } from './pages/Notes.tsx';
 import { Plan } from './pages/Plan.tsx';
 import { Projects } from './pages/Projects.tsx';
@@ -36,7 +37,7 @@ const routeTree = rootRoute.addChildren([
       projectId: typeof s.projectId === 'string' && s.projectId ? s.projectId : undefined,
     }),
   }),
-  page('/calendar', 'Calendar', 'Phase 2', 'Deadlines, leave and, later, Google Calendar meetings.'),
+  createRoute({ getParentRoute: () => rootRoute, path: '/calendar', component: Calendar }),
   createRoute({ getParentRoute: () => rootRoute, path: '/notes', component: Notes }),
   createRoute({ getParentRoute: () => rootRoute, path: '/reports', component: Reports }),
   createRoute({ getParentRoute: () => rootRoute, path: '/settings', component: Settings }),

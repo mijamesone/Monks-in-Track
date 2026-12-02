@@ -23,6 +23,7 @@ import * as P from './services/plan.ts';
 import * as C from './services/catalog.ts';
 import * as A from './services/activity.ts';
 import * as N from './services/notes.ts';
+import * as K from './services/calendar.ts';
 import { analytics } from './services/analytics.ts';
 import { backupNow, listBackups, resetData, restoreBackup, suggestBackupFolders } from './services/backup.ts';
 
@@ -217,6 +218,10 @@ export function createApp(ctx: Ctx, opts: AppOptions = {}) {
     return c.json(T.startTimer(ctx, t, { startWorkday }), 201);
   });
   app.post('/api/timer/stop', (c) => c.json(T.stopTimer(ctx)));
+  app.post('/api/timer/idle', async (c) =>
+    c.json(T.resolveIdle(ctx, await body(c, z.object({ idleFrom: z.number().int(), action: z.enum(['keep', 'remove', 'remove_stop']) })))),
+  );
+  app.get('/api/calendar', (c) => c.json(K.calendar(ctx, { from: date.parse(c.req.query('from')), to: date.parse(c.req.query('to')) })));
   app.post('/api/timer/discard', (c) => c.json(T.discardTimer(ctx)));
   app.patch('/api/timer/start-time', async (c) => c.json(T.adjustRunningStart(ctx, (await body(c, z.object({ startedAt: instant }))).startedAt)));
   app.post('/api/timer/review', async (c) =>

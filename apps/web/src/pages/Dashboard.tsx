@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { Check, Pause, Play } from 'lucide-react';
+import { Check, Pause, Play, Target } from 'lucide-react';
+import { openFocus } from '../components/FocusMode.tsx';
 import { useEffect, useMemo } from 'react';
 import { useRouterState } from '@tanstack/react-router';
 import { openTaskPanel } from '../components/TaskPanel.tsx';
@@ -286,6 +287,9 @@ function ActiveTimer({ now }: { now: number }) {
       <div className="flex flex-wrap gap-2">
         <Button variant="brand" onClick={() => stop.mutate({})}>
           <Pause size={15} aria-hidden="true" /> Pause
+        </Button>
+        <Button onClick={openFocus}>
+          <Target size={15} aria-hidden="true" /> Focus
         </Button>
         {t.running.taskId && (
           <Button variant="done" onClick={() => complete.mutate({ id: t.running!.taskId! })}>

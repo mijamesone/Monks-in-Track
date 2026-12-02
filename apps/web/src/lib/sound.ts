@@ -4,6 +4,12 @@
  * audio engine is unlocked on the first interaction of each session.
  */
 let ctx: AudioContext | null = null;
+let enabled = true;
+
+/** Settings › Workday › "Play reminder sounds". */
+export function setSoundsEnabled(on: boolean | undefined) {
+  enabled = on !== false;
+}
 
 function engine(): AudioContext | null {
   try {
@@ -26,6 +32,7 @@ export function unlockAudioOnFirstInteraction() {
 }
 
 function tone(freq: number, start: number, length: number, volume: number) {
+  if (!enabled) return;
   const a = engine();
   if (!a) return;
   const t0 = a.currentTime + start;
