@@ -251,4 +251,4 @@ Last updated: version 0.4.1 (changes from real use are listed in the 0.2.0, 0.3.
 
 ## Not built yet (so not in this list)
 
-Command palette (Ctrl+K), right panel, Activity and Notes tabs on projects; Calendar, Notes, focus mode, Pomodoro, celebrations, idle detection (Phase 2); Discord sending, Huly live lookup, Google Calendar, voice notes, Gantt (Phase 3). Final phase: hosting MonksTracker on a server (open it from your phone or another PC), with a proper login.
+Command palette (Ctrl+K), right panel, Activity and Notes tabs on projects; Calendar, Notes, focus mode, Pomodoro, celebrations, idle detection, Workday settings, Gantt timeline with task start dates and tracked time (Phase 2); Discord sending, Huly live lookup, Google Calendar, voice notes (Phase 3). Final phase: hosting MonksTracker on a server (open it from your phone or another PC), with a proper login.
